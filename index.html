@@ -1546,13 +1546,13 @@ const QS_COLS = [
   { k: "dur", l: "Κράτημα ″", w: 70 },
   { k: "rpe", l: "Δυσκολία", w: 70, tip: "RPE 0–10", scale: true },
   { k: "pd", l: "Πόνος κατά", w: 70, tip: "0–10", pain: true, scale: true },
-  { k: "p24", l: "Πόνος 24ω", w: 70, tip: "0–10", pain: true, scale: true },
+  
   { k: "note", l: "Σημείωση", w: 150 },
 ];
 function QuickSheet({ onSave, loadTypes }) {
   const blank = () => ({ name: "", lt: "", uni: false, reps2: "", load2: "", sets: "", reps: "", load: "", tempo: "", dur: "", rpe: "", pd: "", p24: "", note: "" });
   const [rows, setRows] = useState(() => Array.from({ length: 6 }, blank));
-  const [cols, setCols] = useState(() => { const c = store.get("trl_qcols", null); return Array.isArray(c) ? c : ["rpe", "pd", "p24"]; });
+  const [cols, setCols] = useState(() => { const c = store.get("trl_qcols", null); return Array.isArray(c) ? c : ["rpe", "pd"]; });
   const toggle = (k) => setCols((c) => { const n = c.includes(k) ? c.filter((x) => x !== k) : [...c, k]; store.set("trl_qcols", n); return n; });
   const upd = (i, k, v) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const shown = QS_COLS.filter((c) => cols.includes(c.k));
@@ -1658,7 +1658,7 @@ function TissuePanel({ tissue, loadType, tp, onChange, form }) {
   return (
     <div className="ll-tissue" style={{ background: "color-mix(in srgb, var(--vac, #D9560B) 6%, transparent)", border: `1px solid ${T.terracottaDim}`, borderRadius: 10, padding: 14, marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, color: T.gold, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
-        <Icon name="activity" size={13} /> {sscOf(tissue.id, loadType) ? "Αποθήκευση / απελευθέρωση ενέργειας (SSC)" : tissue.id === "muscle" ? "Παραγωγή δύναμης" : "Παράμετροι ιστού"} — {tissue.label}
+        <Icon name="activity" size={13} /> {sscOf(tissue.id, loadType) ? "Αποθήκευση / απελευθέρωση ενέργειας (SSC)" : tissue.id === "muscle" ? "Παραγωγή δύναμης" : "Παράμετροι άσκησης"}
       </div>
       <div style={{ fontSize: 11.5, color: T.paperDim, marginBottom: 12 }}>Δομή φόρτισης: συχνότητα, ένταση, διάρκεια, τύπος σύσπασης / άσκησης, διάρκεια ξεκούρασης, πρόοδος — τα πεδία αλλάζουν ανά ιστό και ανά τύπο φόρτισης. Άφησε κενό ό,τι δεν χρειάζεται.</div>
       {TP_GROUPS.map(([gk, gl]) => {
@@ -1827,7 +1827,7 @@ function EntryCard({ e, onDelete, onEdit, onSaveParams, suggestions }) {
       <div style={{ display: "flex", gap: 14, padding: "4px 0 0", borderTop: `1px solid ${T.panelLine}`, marginTop: 4, alignItems: "baseline" }}>
         {stat("RPE", rpeOf(e))}
         {stat("Πόνος κατά", e.painDuring ?? "—", Number(e.painDuring) > 0)}
-        {stat("Πόνος 24ω", e.pain24h ?? "—", Number(e.pain24h) > 0)}
+        
         {calcText(e) && <div style={{ fontSize: 13, color: T.gold, fontWeight: 600, alignSelf: "center" }}>{calcText(e)}</div>}
       </div>
       {(bits.length > 0 || extraText(e)) && (
@@ -1835,7 +1835,7 @@ function EntryCard({ e, onDelete, onEdit, onSaveParams, suggestions }) {
           {bits.join(" · ")}{bits.length > 0 && extraText(e) ? " · " : ""}{extraText(e) ? <strong style={{ color: T.gold }}>{extraText(e)}</strong> : null}
         </div>
       )}
-      {tpText(e) && <div style={{ marginTop: 6, fontSize: 13, color: T.paper }}><span style={{ color: T.gold, fontWeight: 600 }}>{tl}:</span> {tpText(e)}</div>}
+      {tpText(e) && <div style={{ marginTop: 6, fontSize: 13, color: T.paper }}>{tpText(e)}</div>}
       {e.notes && <div style={{ marginTop: 8, fontSize: 13.5, color: T.paper, opacity: 0.9 }}>{e.notes}</div>}
       <EntryParams item={e} onSave={onSaveParams} suggestions={suggestions} />
     </div>
@@ -1892,7 +1892,7 @@ function ProgressTable({ entries, selected, onSelect, cardio, tissueLabel }) {
         {[...rows].reverse().map((r, idx, arr) => {
           const prev = arr[idx + 1] || null;
           const rpeAvg = r.rpe.length ? Math.round((r.rpe.reduce((a, b) => a + b, 0) / r.rpe.length) * 10) / 10 : null;
-          const hurt = r.pk > 0 || r.p24 > 0;
+          const hurt = r.pk > 0;
           const dl = prev ? pct(r.load, prev.load) : null;
           return (
             <div key={r.date} style={{ border: `1px solid ${idx === 0 ? T.gold : T.panelLine}`, borderRadius: 10, padding: "6px 12px", background: idx === 0 ? "color-mix(in srgb, var(--vac, #D9560B) 5%, transparent)" : "transparent", fontSize: 13 }}>
@@ -1912,7 +1912,7 @@ function ProgressTable({ entries, selected, onSelect, cardio, tissueLabel }) {
               <div style={{ display: "flex", gap: 12, fontSize: 12, color: T.paperDim, flexWrap: "wrap" }}>
                 {r.vol ? <span>Όγκος <b style={{ color: T.paper }}>{r.vol} kg</b></span> : null}
                 {rpeAvg !== null && <span>RPE <b style={{ color: T.paper }}>{rpeAvg}</b></span>}
-                <span>Πόνος <b style={{ color: hurt ? "#C0392B" : T.paper }}>{r.pk} / {r.p24}</b></span>
+                <span>Πόνος <b style={{ color: hurt ? "#C0392B" : T.paper }}>{r.pk}</b></span>
                 {r.contacts ? <span>Επαφές <b style={{ color: T.paper }}>{r.contacts}</b>{r.rsi ? ` · RSI ${r.rsi}` : ""}</span> : null}
               </div>
             </div>
@@ -1940,7 +1940,7 @@ function ProgressTable({ entries, selected, onSelect, cardio, tissueLabel }) {
                   <td style={td}><Delta v={rows.length > 1 ? pct(l.load, f.load) : null} /></td>
                   {!cardio && <td style={td}>{l.vol ? `${l.vol} kg` : "—"}</td>}
                   <td style={td}>{rpeAvg}</td>
-                  <td style={{ ...td, color: l.pk > 0 || l.p24 > 0 ? "#C0392B" : T.paper }}>{l.pk} / {l.p24}</td>
+                  <td style={{ ...td, color: l.pk > 0 ? "#C0392B" : T.paper }}>{l.pk}</td>
                 </tr>
               );
             })}
@@ -1953,7 +1953,7 @@ function ProgressTable({ entries, selected, onSelect, cardio, tissueLabel }) {
     <div className="ll-progress" style={{ background: T.panel, border: `1px solid ${T.panelLine}`, borderRadius: 14, padding: "14px 6px 8px", marginBottom: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "0 10px 8px", flexWrap: "wrap" }}>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 17, display: "flex", alignItems: "center", gap: 6 }}>
-          <Icon name="activity" size={18} style={{ color: T.gold }} /> Πρόοδος ανά άσκηση — {tissueLabel}{showName ? ` · ${showName}` : ""}
+          <Icon name="activity" size={18} style={{ color: T.gold }} /> Πρόοδος ανά άσκηση{showName ? ` · ${showName}` : ""}
         </div>
         {showName && names.length > 1 && <button onClick={() => onSelect("")} style={{ background: "none", border: "none", color: T.gold, fontSize: 12, cursor: "pointer" }}>← όλες οι ασκήσεις</button>}
       </div>
@@ -2967,6 +2967,664 @@ const emptyPatientDraft = () => ({
   medications: "", comorbidities: "", referringDoctor: "", imaging: "", allergies: "",
 });
 
+const LIB_EXERCISES = [{"id": "lib-001", "name": "Leg extension", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Έκταση γονάτου στο μηχάνημα (Leg extension)"}, {"id": "lib-002", "name": "Single-leg leg extension", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Leg extension μονοπλευρική"}, {"id": "lib-003", "name": "Leg extension with 2s pause at top", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Leg extension με παύση 2″ στην έκταση"}, {"id": "lib-004", "name": "Eccentric leg extension, 4s lowering", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps · eccentric", "defaultLoadType": "", "notes": "Quadriceps · eccentric", "el": "Leg extension έκκεντρη, κάθοδος 4″"}, {"id": "lib-005", "name": "Leg extension 2-up 1-down", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps · eccentric", "defaultLoadType": "", "notes": "Quadriceps · eccentric", "el": "Leg extension 2 ανεβαίνει / 1 κατεβαίνει (2up-1down)"}, {"id": "lib-006", "name": "Isometric leg extension at 45° knee flexion", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Patellar tendon", "defaultLoadType": "Ισομετρική", "notes": "Patellar tendon", "tissue": "tendon", "el": "Leg extension ισομετρική στις 45° κάμψης"}, {"id": "lib-007", "name": "Isometric leg extension at 60° knee flexion", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps · isometric", "defaultLoadType": "", "notes": "Quadriceps · isometric", "el": "Leg extension ισομετρική στις 60° κάμψης"}, {"id": "lib-008", "name": "Isometric leg extension at 90° knee flexion", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps · isometric", "defaultLoadType": "", "notes": "Quadriceps · isometric", "el": "Leg extension ισομετρική στις 90° κάμψης"}, {"id": "lib-009", "name": "Terminal knee extension 45°→0° on leg extension", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Vastus medialis · terminal extension", "defaultLoadType": "", "notes": "Vastus medialis · terminal extension", "el": "Leg extension τελικό εύρος 45°→0° (Terminal knee extension)"}, {"id": "lib-010", "name": "Partial-range leg extension 90°→45°", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps · partial range", "defaultLoadType": "", "notes": "Quadriceps · partial range", "el": "Leg extension σε μερικό εύρος 90°→45°"}, {"id": "lib-011", "name": "1+¼ leg extension", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Leg extension 1+¼ (επαναλήψεις με ¼ εύρος)"}, {"id": "lib-012", "name": "Slow tempo leg extension 3-1-3", "category": "Κάτω άκρο", "equip": "Leg extension", "group": "Quadriceps · tempo", "defaultLoadType": "", "notes": "Quadriceps · tempo", "el": "Leg extension με αργό ρυθμό 3-1-3"}, {"id": "lib-013", "name": "Smith squat", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Καθίσματα στο Smith (Smith squat)"}, {"id": "lib-014", "name": "Smith front squat", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Μετωπιαία καθίσματα στο Smith (Smith front squat)"}, {"id": "lib-015", "name": "Smith squat with elevated heels", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps · patellar", "defaultLoadType": "", "notes": "Quadriceps · patellar", "el": "Καθίσματα στο Smith με ανυψωμένα τακούνια"}, {"id": "lib-016", "name": "Smith pause squat", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Καθίσματα στο Smith με παύση (Smith pause squat)"}, {"id": "lib-017", "name": "Smith Bulgarian split squat", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Βουλγαρικό split squat στο Smith"}, {"id": "lib-018", "name": "Smith lunge", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Προβολές στο Smith (Smith lunge)"}, {"id": "lib-019", "name": "Smith reverse lunge", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Glutes · Quadriceps", "defaultLoadType": "", "notes": "Glutes · Quadriceps", "el": "Αντίστροφες προβολές στο Smith (Smith reverse lunge)"}, {"id": "lib-020", "name": "Smith Romanian deadlift", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Hamstrings · glutes", "defaultLoadType": "", "notes": "Hamstrings · glutes", "el": "Romanian deadlift στο Smith"}, {"id": "lib-021", "name": "Smith deadlift", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Hamstrings · glutes", "defaultLoadType": "", "notes": "Hamstrings · glutes", "el": "Άρση θανάτου στο Smith (Smith deadlift)"}, {"id": "lib-022", "name": "Smith good morning", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Hamstrings · lumbar", "defaultLoadType": "", "notes": "Hamstrings · lumbar", "el": "Good morning στο Smith"}, {"id": "lib-023", "name": "Smith hip thrust", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Hip thrust στο Smith"}, {"id": "lib-024", "name": "Smith single-leg hip thrust", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Hip thrust μονοπλευρικό στο Smith"}, {"id": "lib-025", "name": "Smith step-up", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Step-up στο Smith"}, {"id": "lib-026", "name": "Smith calf raise", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Gastrocnemius", "defaultLoadType": "", "notes": "Gastrocnemius", "el": "Ανύψωση πτέρνας στο Smith (Smith calf raise)"}, {"id": "lib-027", "name": "Smith single-leg calf raise", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Gastrocnemius · Achilles", "defaultLoadType": "", "notes": "Gastrocnemius · Achilles", "el": "Ανύψωση πτέρνας μονοπλευρική στο Smith"}, {"id": "lib-028", "name": "Smith bench press", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Chest · triceps", "defaultLoadType": "", "notes": "Chest · triceps", "el": "Πιέσεις στήθους στο Smith (Smith bench press)"}, {"id": "lib-029", "name": "Smith incline bench press", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Upper chest · deltoid", "defaultLoadType": "", "notes": "Upper chest · deltoid", "el": "Πιέσεις στήθους σε κεκλιμένο πάγκο στο Smith"}, {"id": "lib-030", "name": "Smith shoulder press", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Deltoid · triceps", "defaultLoadType": "", "notes": "Deltoid · triceps", "el": "Πιέσεις ώμων στο Smith (Smith shoulder press)"}, {"id": "lib-031", "name": "Smith bent-over row", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Lats · rhomboids", "defaultLoadType": "", "notes": "Lats · rhomboids", "el": "Κωπηλατική σκυφτός στο Smith (Smith bent-over row)"}, {"id": "lib-032", "name": "Smith inverted row", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Back · biceps", "defaultLoadType": "", "notes": "Back · biceps", "el": "Ανάποδη κωπηλατική στο Smith (Inverted row)"}, {"id": "lib-033", "name": "Smith shrug", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Trapezius", "defaultLoadType": "", "notes": "Trapezius", "el": "Σηκωμοί ώμων στο Smith (Smith shrug)"}, {"id": "lib-034", "name": "Smith incline push-up", "category": "Άνω άκρο", "equip": "Smith machine", "group": "Chest · trunk", "defaultLoadType": "", "notes": "Chest · trunk", "el": "Κάμψεις με τα χέρια στη μπάρα του Smith (Incline push-up)"}, {"id": "lib-035", "name": "Smith supported single-leg squat", "category": "Κάτω άκρο", "equip": "Smith machine", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Μονοποδικό κάθισμα με στήριξη στο Smith"}, {"id": "lib-036", "name": "Cable pull-through (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Glutes · hamstrings", "defaultLoadType": "", "notes": "Glutes · hamstrings", "el": "Pull-through στο cable (χαμηλή τροχαλία)"}, {"id": "lib-037", "name": "Cable Romanian deadlift (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Romanian deadlift στο cable (χαμηλή τροχαλία)"}, {"id": "lib-038", "name": "Cable goblet squat with rope (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Goblet squat με σκοινί στο cable (χαμηλή τροχαλία)"}, {"id": "lib-039", "name": "Cable split squat (mid pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Split squat στο cable (μεσαία τροχαλία)"}, {"id": "lib-040", "name": "Cable glute kickback (low pulley, ankle strap)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Glute kickback στο cable (χαμηλή τροχαλία, ιμάντας αστραγάλου)"}, {"id": "lib-041", "name": "Standing cable hip abduction (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Απαγωγή ισχίου στο cable όρθια (χαμηλή τροχαλία)"}, {"id": "lib-042", "name": "Standing cable hip adduction (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Adductors", "defaultLoadType": "", "notes": "Adductors", "el": "Προσαγωγή ισχίου στο cable όρθια (χαμηλή τροχαλία)"}, {"id": "lib-043", "name": "Standing cable hip flexion (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Psoas · rectus femoris", "defaultLoadType": "", "notes": "Psoas · rectus femoris", "el": "Κάμψη ισχίου στο cable όρθια (χαμηλή τροχαλία)"}, {"id": "lib-044", "name": "Standing cable knee flexion (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Κάμψη γονάτου όρθια στο cable (χαμηλή τροχαλία)"}, {"id": "lib-045", "name": "Cable terminal knee extension with strap", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Vastus medialis · Quadriceps", "defaultLoadType": "", "notes": "Vastus medialis · Quadriceps", "el": "Τελική έκταση γονάτου με ιμάντα στο cable (TKE)"}, {"id": "lib-046", "name": "Cable hip internal rotation (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Hip rotators", "defaultLoadType": "", "notes": "Hip rotators", "el": "Έσω στροφή ισχίου στο cable (χαμηλή τροχαλία)"}, {"id": "lib-047", "name": "Cable hip external rotation (low pulley)", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Hip rotators", "defaultLoadType": "", "notes": "Hip rotators", "el": "Έξω στροφή ισχίου στο cable (χαμηλή τροχαλία)"}, {"id": "lib-048", "name": "Cable ankle dorsiflexion with strap", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Tibialis anterior", "defaultLoadType": "", "notes": "Tibialis anterior", "el": "Ραχιαία κάμψη αστραγάλου με ιμάντα στο cable"}, {"id": "lib-049", "name": "Cable ankle inversion", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Tibialis posterior", "defaultLoadType": "", "notes": "Tibialis posterior", "el": "Αναστροφή αστραγάλου στο cable (inversion)"}, {"id": "lib-050", "name": "Cable ankle eversion", "category": "Κάτω άκρο", "equip": "Cable crossover", "group": "Peroneals", "defaultLoadType": "", "notes": "Peroneals", "el": "Ανατροπή αστραγάλου στο cable (eversion)"}, {"id": "lib-051", "name": "Seated cable row (mid pulley)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Back · biceps", "defaultLoadType": "", "notes": "Back · biceps", "el": "Κωπηλατική καθιστός στο cable (μεσαία τροχαλία)"}, {"id": "lib-052", "name": "Single-arm cable row (mid pulley)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Back · biceps", "defaultLoadType": "", "notes": "Back · biceps", "el": "Κωπηλατική μονόπλευρη στο cable (μεσαία τροχαλία)"}, {"id": "lib-053", "name": "Cable lat pulldown (high pulley)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Lats", "defaultLoadType": "", "notes": "Lats", "el": "Έλξη προς τα κάτω στο cable (Lat pulldown, ψηλή τροχαλία)"}, {"id": "lib-054", "name": "Single-arm cable pulldown", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Lats", "defaultLoadType": "", "notes": "Lats", "el": "Έλξη προς τα κάτω μονόπλευρη στο cable"}, {"id": "lib-055", "name": "Cable straight-arm pulldown (high pulley)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Lats", "defaultLoadType": "", "notes": "Lats", "el": "Έλξη με ίσια χέρια (Straight-arm pulldown, ψηλή τροχαλία)"}, {"id": "lib-056", "name": "Cable high-to-low fly", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Lower chest", "defaultLoadType": "", "notes": "Lower chest", "el": "Πεταλούδα στο cable από ψηλά προς χαμηλά (High-to-low fly)"}, {"id": "lib-057", "name": "Cable low-to-high fly", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Upper chest", "defaultLoadType": "", "notes": "Upper chest", "el": "Πεταλούδα στο cable από χαμηλά προς ψηλά (Low-to-high fly)"}, {"id": "lib-058", "name": "Cable mid fly (chest height)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Chest", "defaultLoadType": "", "notes": "Chest", "el": "Πεταλούδα στο cable στο ύψος του στήθους (Mid fly)"}, {"id": "lib-059", "name": "Standing cable chest press", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Chest · triceps", "defaultLoadType": "", "notes": "Chest · triceps", "el": "Πιέσεις στήθους όρθιος στο cable (Cable chest press)"}, {"id": "lib-060", "name": "Cable face pull (high pulley)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Rear deltoid · shoulder rotators", "defaultLoadType": "", "notes": "Rear deltoid · shoulder rotators", "el": "Face pull στο cable (ψηλή τροχαλία)"}, {"id": "lib-061", "name": "Cable shoulder external rotation (elbow at side)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Rotator cuff", "defaultLoadType": "", "notes": "Rotator cuff", "el": "Έξω στροφή ώμου στο cable (αγκώνας στο πλάι)"}, {"id": "lib-062", "name": "Cable shoulder external rotation at 90° abduction", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Rotator cuff", "defaultLoadType": "", "notes": "Rotator cuff", "el": "Έξω στροφή ώμου στο cable στις 90° απαγωγής"}, {"id": "lib-063", "name": "Cable shoulder internal rotation (elbow at side)", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Subscapularis", "defaultLoadType": "", "notes": "Subscapularis", "el": "Έσω στροφή ώμου στο cable (αγκώνας στο πλάι)"}, {"id": "lib-064", "name": "Cable lateral raise", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Deltoid", "defaultLoadType": "", "notes": "Deltoid", "el": "Πλάγια ανύψωση στο cable (Cable lateral raise)"}, {"id": "lib-065", "name": "Cable front raise", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Deltoid", "defaultLoadType": "", "notes": "Deltoid", "el": "Μετωπιαία ανύψωση στο cable (Cable front raise)"}, {"id": "lib-066", "name": "Cable reverse fly", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Rear deltoid", "defaultLoadType": "", "notes": "Rear deltoid", "el": "Οπίσθια ανύψωση στο cable (Reverse fly)"}, {"id": "lib-067", "name": "Cable Y raise", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Lower trapezius", "defaultLoadType": "", "notes": "Lower trapezius", "el": "Ανύψωση σε Y στο cable"}, {"id": "lib-068", "name": "Cable biceps curl", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Biceps", "defaultLoadType": "", "notes": "Biceps", "el": "Κάμψη αγκώνα στο cable (Cable curl)"}, {"id": "lib-069", "name": "Cable triceps pushdown", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Triceps", "defaultLoadType": "", "notes": "Triceps", "el": "Έκταση αγκώνα στο cable (Triceps pushdown)"}, {"id": "lib-070", "name": "Cable overhead triceps extension", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Triceps", "defaultLoadType": "", "notes": "Triceps", "el": "Έκταση αγκώνα πάνω από το κεφάλι στο cable"}, {"id": "lib-071", "name": "Cable upright row", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Deltoid · trapezius", "defaultLoadType": "", "notes": "Deltoid · trapezius", "el": "Ανέλκυση στο cable (Upright row)"}, {"id": "lib-072", "name": "Cable PNF D1 flexion diagonal", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Διαγώνιο PNF D1 κάμψη στο cable"}, {"id": "lib-073", "name": "Cable PNF D2 extension diagonal", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Διαγώνιο PNF D2 έκταση στο cable"}, {"id": "lib-074", "name": "Half-kneeling single-arm cable press", "category": "Άνω άκρο", "equip": "Cable crossover", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Μονόπλευρη πίεση ανάποδα γονατιστός στο cable (Half-kneeling press)"}, {"id": "lib-075", "name": "Cable Pallof press", "category": "Κορμός", "equip": "Cable crossover", "group": "Anti-rotation · internal obliques", "defaultLoadType": "", "notes": "Anti-rotation · internal obliques", "el": "Pallof press στο cable"}, {"id": "lib-076", "name": "Cable Pallof press with 10s hold", "category": "Κορμός", "equip": "Cable crossover", "group": "Anti-rotation · isometric", "defaultLoadType": "", "notes": "Anti-rotation · isometric", "el": "Pallof press με κράτημα 10″"}, {"id": "lib-077", "name": "Cable Pallof press with overhead raise", "category": "Κορμός", "equip": "Cable crossover", "group": "Trunk · shoulder", "defaultLoadType": "", "notes": "Trunk · shoulder", "el": "Pallof press με ανύψωση χεριών πάνω από το κεφάλι"}, {"id": "lib-078", "name": "Half-kneeling cable Pallof press", "category": "Κορμός", "equip": "Cable crossover", "group": "Trunk · hip", "defaultLoadType": "", "notes": "Trunk · hip", "el": "Pallof press γονατιστός σε ένα πόδι (Half-kneeling Pallof)"}, {"id": "lib-079", "name": "Cable high-to-low wood chop", "category": "Κορμός", "equip": "Cable crossover", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ξυλοκόπημα από ψηλά προς χαμηλά (Cable wood chop)"}, {"id": "lib-080", "name": "Cable low-to-high wood chop", "category": "Κορμός", "equip": "Cable crossover", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ξυλοκόπημα από χαμηλά προς ψηλά (Low-to-high chop)"}, {"id": "lib-081", "name": "Kneeling cable crunch", "category": "Κορμός", "equip": "Cable crossover", "group": "Rectus abdominis", "defaultLoadType": "", "notes": "Rectus abdominis", "el": "Κοιλιακοί γονατιστός στο cable (Cable crunch)"}, {"id": "lib-082", "name": "Standing cable trunk rotation", "category": "Κορμός", "equip": "Cable crossover", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Περιστροφή κορμού στο cable όρθιος"}, {"id": "lib-083", "name": "Cable anti-rotation row", "category": "Κορμός", "equip": "Cable crossover", "group": "Trunk · Back", "defaultLoadType": "", "notes": "Trunk · Back", "el": "Κωπηλατική με αντίσταση στροφής στο cable (Anti-rotation row)"}, {"id": "lib-084", "name": "Cable lateral walk", "category": "Κορμός", "equip": "Cable crossover", "group": "Trunk · hip", "defaultLoadType": "", "notes": "Trunk · hip", "el": "Περπάτημα με πλάγια αντίσταση στο cable (Lateral walk)"}, {"id": "lib-085", "name": "Dumbbell goblet squat", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Goblet squat με αλτήρα"}, {"id": "lib-086", "name": "Kettlebell goblet squat", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Goblet squat με kettlebell"}, {"id": "lib-087", "name": "Dumbbell lunge", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Προβολές με αλτήρες (Dumbbell lunge)"}, {"id": "lib-088", "name": "Dumbbell reverse lunge", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Glutes · Quadriceps", "defaultLoadType": "", "notes": "Glutes · Quadriceps", "el": "Αντίστροφες προβολές με αλτήρες (DB reverse lunge)"}, {"id": "lib-089", "name": "Dumbbell walking lunge", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Περπατητές προβολές με αλτήρες (Walking lunge)"}, {"id": "lib-090", "name": "Dumbbell lateral lunge", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Adductors · glutes", "defaultLoadType": "", "notes": "Adductors · glutes", "el": "Πλάγιες προβολές με αλτήρα (DB lateral lunge)"}, {"id": "lib-091", "name": "Dumbbell Bulgarian split squat", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Βουλγαρικό split squat με αλτήρες"}, {"id": "lib-092", "name": "Dumbbell Romanian deadlift", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Romanian deadlift με αλτήρες"}, {"id": "lib-093", "name": "Dumbbell single-leg Romanian deadlift", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Hamstrings · balance", "defaultLoadType": "", "notes": "Hamstrings · balance", "el": "Romanian deadlift μονοπλευρικό με αλτήρα (Single-leg RDL)"}, {"id": "lib-094", "name": "Dumbbell sumo squat", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Adductors · glutes", "defaultLoadType": "", "notes": "Adductors · glutes", "el": "Sumo squat με αλτήρα"}, {"id": "lib-095", "name": "Dumbbell step-up", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Step-up με αλτήρες"}, {"id": "lib-096", "name": "Dumbbell hip thrust", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Hip thrust με αλτήρα"}, {"id": "lib-097", "name": "Dumbbell glute bridge", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Glute bridge με αλτήρα"}, {"id": "lib-098", "name": "Dumbbell calf raise", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Gastrocnemius", "defaultLoadType": "", "notes": "Gastrocnemius", "el": "Ανύψωση πτέρνας με αλτήρες (DB calf raise)"}, {"id": "lib-099", "name": "Dumbbell single-leg calf raise", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Gastrocnemius · Achilles", "defaultLoadType": "", "notes": "Gastrocnemius · Achilles", "el": "Ανύψωση πτέρνας μονοπλευρική με αλτήρα"}, {"id": "lib-100", "name": "Dumbbell bench press", "category": "Άνω άκρο", "equip": "Free weights", "group": "Chest · triceps", "defaultLoadType": "", "notes": "Chest · triceps", "el": "Πιέσεις στήθους με αλτήρες (DB bench press)"}, {"id": "lib-101", "name": "Dumbbell incline press", "category": "Άνω άκρο", "equip": "Free weights", "group": "Upper chest", "defaultLoadType": "", "notes": "Upper chest", "el": "Πιέσεις σε κεκλιμένο πάγκο με αλτήρες (Incline DB press)"}, {"id": "lib-102", "name": "Dumbbell fly", "category": "Άνω άκρο", "equip": "Free weights", "group": "Chest", "defaultLoadType": "", "notes": "Chest", "el": "Πεταλούδα με αλτήρες (DB fly)"}, {"id": "lib-103", "name": "Dumbbell pullover", "category": "Άνω άκρο", "equip": "Free weights", "group": "Lats · Chest", "defaultLoadType": "", "notes": "Lats · Chest", "el": "Pullover με αλτήρα"}, {"id": "lib-104", "name": "Single-arm dumbbell row", "category": "Άνω άκρο", "equip": "Free weights", "group": "Back · biceps", "defaultLoadType": "", "notes": "Back · biceps", "el": "Κωπηλατική μονόπλευρη με αλτήρα (Single-arm DB row)"}, {"id": "lib-105", "name": "Dumbbell bent-over row", "category": "Άνω άκρο", "equip": "Free weights", "group": "Back", "defaultLoadType": "", "notes": "Back", "el": "Κωπηλατική σκυφτός με αλτήρες (Bent-over DB row)"}, {"id": "lib-106", "name": "Chest-supported dumbbell row", "category": "Άνω άκρο", "equip": "Free weights", "group": "Back · rhomboids", "defaultLoadType": "", "notes": "Back · rhomboids", "el": "Κωπηλατική με στήριξη στο στήθος (Chest-supported row)"}, {"id": "lib-107", "name": "Dumbbell shoulder press", "category": "Άνω άκρο", "equip": "Free weights", "group": "Deltoid · triceps", "defaultLoadType": "", "notes": "Deltoid · triceps", "el": "Πιέσεις ώμων με αλτήρες (DB shoulder press)"}, {"id": "lib-108", "name": "Arnold press", "category": "Άνω άκρο", "equip": "Free weights", "group": "Deltoid", "defaultLoadType": "", "notes": "Deltoid", "el": "Arnold press"}, {"id": "lib-109", "name": "Dumbbell lateral raise", "category": "Άνω άκρο", "equip": "Free weights", "group": "Deltoid", "defaultLoadType": "", "notes": "Deltoid", "el": "Πλάγια ανύψωση με αλτήρες (Lateral raise)"}, {"id": "lib-110", "name": "Dumbbell front raise", "category": "Άνω άκρο", "equip": "Free weights", "group": "Deltoid", "defaultLoadType": "", "notes": "Deltoid", "el": "Μετωπιαία ανύψωση με αλτήρες (Front raise)"}, {"id": "lib-111", "name": "Dumbbell rear delt fly", "category": "Άνω άκρο", "equip": "Free weights", "group": "Rear deltoid", "defaultLoadType": "", "notes": "Rear deltoid", "el": "Οπίσθια ανύψωση σκυφτός (Rear delt fly)"}, {"id": "lib-112", "name": "Dumbbell biceps curl", "category": "Άνω άκρο", "equip": "Free weights", "group": "Biceps", "defaultLoadType": "", "notes": "Biceps", "el": "Κάμψη αγκώνα με αλτήρες (Biceps curl)"}, {"id": "lib-113", "name": "Hammer curl", "category": "Άνω άκρο", "equip": "Free weights", "group": "Brachioradialis · biceps", "defaultLoadType": "", "notes": "Brachioradialis · biceps", "el": "Hammer curl"}, {"id": "lib-114", "name": "Dumbbell overhead triceps extension", "category": "Άνω άκρο", "equip": "Free weights", "group": "Triceps", "defaultLoadType": "", "notes": "Triceps", "el": "Έκταση αγκώνα πάνω από το κεφάλι με αλτήρα (Overhead triceps extension)"}, {"id": "lib-115", "name": "Dumbbell shrug", "category": "Άνω άκρο", "equip": "Free weights", "group": "Trapezius", "defaultLoadType": "", "notes": "Trapezius", "el": "Σηκωμοί ώμων με αλτήρες (DB shrug)"}, {"id": "lib-116", "name": "Side-lying dumbbell external rotation", "category": "Άνω άκρο", "equip": "Free weights", "group": "Rotator cuff", "defaultLoadType": "", "notes": "Rotator cuff", "el": "Έξω στροφή ώμου με αλτήρα σε πλαγιαστή θέση (Side-lying ER)"}, {"id": "lib-117", "name": "Prone dumbbell Y raise", "category": "Άνω άκρο", "equip": "Free weights", "group": "Lower trapezius", "defaultLoadType": "", "notes": "Lower trapezius", "el": "Ανύψωση σε Y πρηνής με αλτήρες"}, {"id": "lib-118", "name": "Prone dumbbell T raise", "category": "Άνω άκρο", "equip": "Free weights", "group": "Rhomboids · Rear deltoid", "defaultLoadType": "", "notes": "Rhomboids · Rear deltoid", "el": "Ανύψωση σε T πρηνής με αλτήρες"}, {"id": "lib-119", "name": "Prone dumbbell W raise", "category": "Άνω άκρο", "equip": "Free weights", "group": "Rotator cuff · Lower trapezius", "defaultLoadType": "", "notes": "Rotator cuff · Lower trapezius", "el": "Ανύψωση σε W πρηνής με αλτήρες"}, {"id": "lib-120", "name": "Kettlebell swing", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Glutes · posterior chain", "defaultLoadType": "", "notes": "Glutes · posterior chain", "el": "Kettlebell swing"}, {"id": "lib-121", "name": "Single-arm kettlebell swing", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Glutes · posterior chain", "defaultLoadType": "", "notes": "Glutes · posterior chain", "el": "Kettlebell swing μονόπλευρο"}, {"id": "lib-122", "name": "Kettlebell deadlift", "category": "Κάτω άκρο", "equip": "Free weights", "group": "Posterior chain", "defaultLoadType": "", "notes": "Posterior chain", "el": "Kettlebell deadlift"}, {"id": "lib-123", "name": "Kettlebell clean", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Kettlebell clean"}, {"id": "lib-124", "name": "Kettlebell halo", "category": "Άνω άκρο", "equip": "Free weights", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Kettlebell halo"}, {"id": "lib-125", "name": "Kettlebell windmill", "category": "Κορμός", "equip": "Free weights", "group": "Trunk · shoulder", "defaultLoadType": "", "notes": "Trunk · shoulder", "el": "Kettlebell windmill"}, {"id": "lib-126", "name": "Turkish get-up", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Full body · stability", "defaultLoadType": "", "notes": "Full body · stability", "el": "Turkish get-up"}, {"id": "lib-127", "name": "Farmer carry", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Grip · trunk", "defaultLoadType": "", "notes": "Grip · trunk", "el": "Μεταφορά βάρους στα χέρια (Farmer carry)"}, {"id": "lib-128", "name": "Suitcase carry", "category": "Κορμός", "equip": "Free weights", "group": "Lateral trunk", "defaultLoadType": "", "notes": "Lateral trunk", "el": "Μεταφορά βάρους με ένα χέρι (Suitcase carry)"}, {"id": "lib-129", "name": "Kettlebell overhead carry", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Μεταφορά kettlebell πάνω από το κεφάλι (Overhead carry)"}, {"id": "lib-130", "name": "Dumbbell thruster", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Thruster με αλτήρες"}, {"id": "lib-131", "name": "Renegade row", "category": "Κορμός", "equip": "Free weights", "group": "Trunk · Back", "defaultLoadType": "", "notes": "Trunk · Back", "el": "Renegade row"}, {"id": "lib-132", "name": "Dumbbell push press", "category": "Ολικό σώμα", "equip": "Free weights", "group": "Shoulder · lower limbs", "defaultLoadType": "", "notes": "Shoulder · lower limbs", "el": "Push press με αλτήρες"}, {"id": "lib-133", "name": "Weighted Copenhagen", "category": "Κορμός", "equip": "Free weights", "group": "Adductors", "defaultLoadType": "", "notes": "Adductors", "el": "Copenhagen με αλτήρα στο πόδι (Weighted Copenhagen)"}, {"id": "lib-134", "name": "Barbell back squat", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Καθίσματα με μπάρα (Back squat)"}, {"id": "lib-135", "name": "Barbell front squat", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Μετωπιαία καθίσματα με μπάρα (Front squat)"}, {"id": "lib-136", "name": "Box squat", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Glutes · hamstrings", "defaultLoadType": "", "notes": "Glutes · hamstrings", "el": "Καθίσματα σε κουτί (Box squat)"}, {"id": "lib-137", "name": "Barbell pause squat", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Καθίσματα με παύση (Pause squat)"}, {"id": "lib-138", "name": "Zercher squat", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps · trunk", "defaultLoadType": "", "notes": "Quadriceps · trunk", "el": "Zercher squat"}, {"id": "lib-139", "name": "Overhead squat", "category": "Ολικό σώμα", "equip": "Barbell", "group": "Full body · mobility", "defaultLoadType": "", "notes": "Full body · mobility", "el": "Overhead squat"}, {"id": "lib-140", "name": "Conventional deadlift", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Posterior chain", "defaultLoadType": "", "notes": "Posterior chain", "el": "Άρση θανάτου με μπάρα (Conventional deadlift)"}, {"id": "lib-141", "name": "Sumo deadlift", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Glutes · Adductors", "defaultLoadType": "", "notes": "Glutes · Adductors", "el": "Sumo deadlift"}, {"id": "lib-142", "name": "Barbell Romanian deadlift", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Romanian deadlift με μπάρα"}, {"id": "lib-143", "name": "Stiff-leg deadlift", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Stiff-leg deadlift"}, {"id": "lib-144", "name": "Barbell good morning", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Hamstrings · lumbar", "defaultLoadType": "", "notes": "Hamstrings · lumbar", "el": "Good morning με μπάρα"}, {"id": "lib-145", "name": "Barbell hip thrust", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Hip thrust με μπάρα"}, {"id": "lib-146", "name": "Barbell glute bridge", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Glute bridge με μπάρα"}, {"id": "lib-147", "name": "Barbell lunge", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Προβολές με μπάρα (Barbell lunge)"}, {"id": "lib-148", "name": "Barbell reverse lunge", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Αντίστροφες προβολές με μπάρα (Barbell reverse lunge)"}, {"id": "lib-149", "name": "Barbell split squat", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps", "defaultLoadType": "", "notes": "Quadriceps", "el": "Split squat με μπάρα"}, {"id": "lib-150", "name": "Barbell step-up", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Step-up με μπάρα"}, {"id": "lib-151", "name": "Barbell standing calf raise", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Gastrocnemius", "defaultLoadType": "", "notes": "Gastrocnemius", "el": "Ανύψωση πτέρνας όρθιος με μπάρα (Standing calf raise)"}, {"id": "lib-152", "name": "Barbell seated calf raise", "category": "Κάτω άκρο", "equip": "Barbell", "group": "Soleus", "defaultLoadType": "", "notes": "Soleus", "el": "Ανύψωση πτέρνας καθιστός με μπάρα (Seated calf raise)"}, {"id": "lib-153", "name": "Barbell bench press", "category": "Άνω άκρο", "equip": "Barbell", "group": "Chest · triceps", "defaultLoadType": "", "notes": "Chest · triceps", "el": "Πιέσεις στήθους με μπάρα (Bench press)"}, {"id": "lib-154", "name": "Barbell incline bench press", "category": "Άνω άκρο", "equip": "Barbell", "group": "Upper chest", "defaultLoadType": "", "notes": "Upper chest", "el": "Πιέσεις σε κεκλιμένο πάγκο με μπάρα (Incline bench)"}, {"id": "lib-155", "name": "Close-grip bench press", "category": "Άνω άκρο", "equip": "Barbell", "group": "Triceps · Chest", "defaultLoadType": "", "notes": "Triceps · Chest", "el": "Πιέσεις στήθους με στενή λαβή (Close-grip bench)"}, {"id": "lib-156", "name": "Barbell overhead press", "category": "Άνω άκρο", "equip": "Barbell", "group": "Deltoid · triceps", "defaultLoadType": "", "notes": "Deltoid · triceps", "el": "Πιέσεις ώμων όρθιος με μπάρα (Overhead press)"}, {"id": "lib-157", "name": "Barbell push press", "category": "Ολικό σώμα", "equip": "Barbell", "group": "Shoulder · lower limbs", "defaultLoadType": "", "notes": "Shoulder · lower limbs", "el": "Push press με μπάρα"}, {"id": "lib-158", "name": "Barbell bent-over row", "category": "Άνω άκρο", "equip": "Barbell", "group": "Back", "defaultLoadType": "", "notes": "Back", "el": "Κωπηλατική σκυφτός με μπάρα (Bent-over row)"}, {"id": "lib-159", "name": "Pendlay row", "category": "Άνω άκρο", "equip": "Barbell", "group": "Back · rhomboids", "defaultLoadType": "", "notes": "Back · rhomboids", "el": "Pendlay row"}, {"id": "lib-160", "name": "Barbell shrug", "category": "Άνω άκρο", "equip": "Barbell", "group": "Trapezius", "defaultLoadType": "", "notes": "Trapezius", "el": "Σηκωμοί ώμων με μπάρα (Barbell shrug)"}, {"id": "lib-161", "name": "Power clean", "category": "Ολικό σώμα", "equip": "Barbell", "group": "Full body · power", "defaultLoadType": "", "notes": "Full body · power", "el": "Power clean"}, {"id": "lib-162", "name": "Hang power clean", "category": "Ολικό σώμα", "equip": "Barbell", "group": "Full body · power", "defaultLoadType": "", "notes": "Full body · power", "el": "Hang power clean"}, {"id": "lib-163", "name": "Clean pull", "category": "Ολικό σώμα", "equip": "Barbell", "group": "Posterior chain · power", "defaultLoadType": "", "notes": "Posterior chain · power", "el": "Clean pull"}, {"id": "lib-164", "name": "Hang power snatch", "category": "Ολικό σώμα", "equip": "Barbell", "group": "Full body · power", "defaultLoadType": "", "notes": "Full body · power", "el": "Hang power snatch"}, {"id": "lib-165", "name": "Barbell curl", "category": "Άνω άκρο", "equip": "Barbell", "group": "Biceps", "defaultLoadType": "", "notes": "Biceps", "el": "Κάμψη αγκώνα με μπάρα (Barbell curl)"}, {"id": "lib-166", "name": "Barbell skull crusher", "category": "Άνω άκρο", "equip": "Barbell", "group": "Triceps", "defaultLoadType": "", "notes": "Triceps", "el": "Skull crusher με μπάρα"}, {"id": "lib-167", "name": "Landmine press", "category": "Άνω άκρο", "equip": "Barbell", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Landmine press"}, {"id": "lib-168", "name": "Landmine rotation", "category": "Κορμός", "equip": "Barbell", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Landmine περιστροφή (Landmine rotation)"}, {"id": "lib-169", "name": "Landmine row", "category": "Άνω άκρο", "equip": "Barbell", "group": "Back", "defaultLoadType": "", "notes": "Back", "el": "Landmine row"}, {"id": "lib-170", "name": "Front step-up", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Step-up μετωπιαίο (Front step-up)"}, {"id": "lib-171", "name": "Lateral step-up", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Step-up πλάγιο (Lateral step-up)"}, {"id": "lib-172", "name": "Step-up with knee drive", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Glutes · balance", "defaultLoadType": "", "notes": "Glutes · balance", "el": "Step-up με άρση γόνατος (Step-up with knee drive)"}, {"id": "lib-173", "name": "Crossover step-up", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Step-up σταυρωτό (Crossover step-up)"}, {"id": "lib-174", "name": "Eccentric step-down", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Quadriceps · eccentric", "defaultLoadType": "", "notes": "Quadriceps · eccentric", "el": "Κατέβασμα από step έκκεντρο (Eccentric step-down)"}, {"id": "lib-175", "name": "Step-down with heel tap", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Quadriceps · knee control", "defaultLoadType": "", "notes": "Quadriceps · knee control", "el": "Step-down με άγγιγμα πτέρνας (Step-down heel tap)"}, {"id": "lib-176", "name": "Lateral step-down", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Gluteus medius · knee control", "defaultLoadType": "", "notes": "Gluteus medius · knee control", "el": "Πλάγιο step-down (Lateral step-down)"}, {"id": "lib-177", "name": "Bulgarian split squat, rear foot on step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Βουλγαρικό split squat με πίσω πόδι στο step"}, {"id": "lib-178", "name": "Elevated-heel squat on step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Patellar tendon", "defaultLoadType": "", "notes": "Patellar tendon", "el": "Καθίσματα με ανυψωμένα τακούνια στο step (Elevated-heel squat)"}, {"id": "lib-179", "name": "Deficit reverse lunge", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Αντίστροφη προβολή με έλλειμμα σε step (Deficit reverse lunge)"}, {"id": "lib-180", "name": "Straight-knee heel drop on step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Achilles · Gastrocnemius", "defaultLoadType": "Έκκεντρη (eccentric)", "notes": "Achilles · Gastrocnemius", "tissue": "tendon", "el": "Πτώση πτέρνας με ίσιο γόνατο σε step (Straight-knee heel drop)"}, {"id": "lib-181", "name": "Bent-knee heel drop on step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Achilles · soleus", "defaultLoadType": "Έκκεντρη (eccentric)", "notes": "Achilles · soleus", "tissue": "tendon", "el": "Πτώση πτέρνας με λυγισμένο γόνατο σε step (Bent-knee heel drop)"}, {"id": "lib-182", "name": "Calf raise off a step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Gastrocnemius", "defaultLoadType": "", "notes": "Gastrocnemius", "el": "Ανύψωση πτέρνας σε step (Calf raise off a step)"}, {"id": "lib-183", "name": "Single-leg calf raise off a step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Gastrocnemius · Achilles", "defaultLoadType": "", "notes": "Gastrocnemius · Achilles", "el": "Ανύψωση πτέρνας μονοπλευρική σε step"}, {"id": "lib-184", "name": "Box jump", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Power · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · plyometric", "tissue": "tendon", "el": "Άλμα σε κουτί (Box jump)"}, {"id": "lib-185", "name": "Single-leg box jump", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Power · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · plyometric", "tissue": "tendon", "el": "Βήμα και άλμα σε κουτί μονοπλευρικό (Single-leg box jump)"}, {"id": "lib-186", "name": "Plyometric step-up", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Power · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · plyometric", "tissue": "tendon", "el": "Βήμα πάνω σε step με πλειομετρικό άλμα (Plyometric step-up)"}, {"id": "lib-187", "name": "Incline push-up on step", "category": "Άνω άκρο", "equip": "Step / Box", "group": "Chest · trunk", "defaultLoadType": "", "notes": "Chest · trunk", "el": "Κάμψεις με τα χέρια στο step (Incline push-up on step)"}, {"id": "lib-188", "name": "Step-up with medicine ball press", "category": "Ολικό σώμα", "equip": "Step / Box", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Βήμα πάνω στο step με medicine ball (Step-up with ball press)"}, {"id": "lib-189", "name": "Lateral step-over", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Balance · hip", "defaultLoadType": "", "notes": "Balance · hip", "el": "Πλάγιο πέρασμα πάνω από step (Lateral step-over)"}, {"id": "lib-190", "name": "Drop landing from box", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Landing · knee control", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Landing · knee control", "tissue": "tendon", "el": "Άλμα κατάβασης από κουτί (Drop landing from box)"}, {"id": "lib-191", "name": "Single-leg balance hold on step", "category": "Κάτω άκρο", "equip": "Step / Box", "group": "Balance · stability", "defaultLoadType": "", "notes": "Balance · stability", "el": "Ισορροπία μονοποδική με κράτημα στο step"}, {"id": "lib-192", "name": "BOSU squat, dome up", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Balance · Quadriceps", "defaultLoadType": "", "notes": "Balance · Quadriceps", "el": "Καθίσματα στο BOSU με τον θόλο προς τα πάνω"}, {"id": "lib-193", "name": "BOSU squat, dome down", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Balance · Quadriceps", "defaultLoadType": "", "notes": "Balance · Quadriceps", "el": "Καθίσματα στο BOSU με τον θόλο προς τα κάτω"}, {"id": "lib-194", "name": "BOSU single-leg stance", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Proprioception · ankle", "defaultLoadType": "", "notes": "Proprioception · ankle", "el": "Μονοποδική στάση στο BOSU"}, {"id": "lib-195", "name": "BOSU single-leg Romanian deadlift", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Hamstrings · balance", "defaultLoadType": "", "notes": "Hamstrings · balance", "el": "Romanian deadlift μονοπλευρικό στο BOSU"}, {"id": "lib-196", "name": "Lunge with front foot on BOSU", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Quadriceps · balance", "defaultLoadType": "", "notes": "Quadriceps · balance", "el": "Προβολή με το μπροστινό πόδι στο BOSU (Lunge on BOSU)"}, {"id": "lib-197", "name": "Reverse lunge with rear foot on BOSU", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Glutes · balance", "defaultLoadType": "", "notes": "Glutes · balance", "el": "Αντίστροφη προβολή με το πίσω πόδι στο BOSU"}, {"id": "lib-198", "name": "Single-leg squat to BOSU", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Quadriceps · knee control", "defaultLoadType": "", "notes": "Quadriceps · knee control", "el": "Μονοποδικό κάθισμα προς BOSU (Single-leg squat to BOSU)"}, {"id": "lib-199", "name": "BOSU glute bridge, feet on BOSU", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Glutes · hamstrings", "defaultLoadType": "", "notes": "Glutes · hamstrings", "el": "Glute bridge με τα πόδια στο BOSU"}, {"id": "lib-200", "name": "BOSU single-leg glute bridge", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Glutes · hamstrings", "defaultLoadType": "", "notes": "Glutes · hamstrings", "el": "Glute bridge μονοπλευρικό με το πόδι στο BOSU"}, {"id": "lib-201", "name": "BOSU calf raise", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Gastrocnemius · balance", "defaultLoadType": "", "notes": "Gastrocnemius · balance", "el": "Ανύψωση πτέρνας στο BOSU"}, {"id": "lib-202", "name": "Lateral hops over BOSU", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Plyometric · balance", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Plyometric · balance", "tissue": "tendon", "el": "Πλάγια άλματα πάνω από BOSU (Lateral hops over BOSU)"}, {"id": "lib-203", "name": "BOSU hop and stick", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Landing · stability", "defaultLoadType": "", "notes": "Landing · stability", "el": "Άλμα και σταθεροποίηση στο BOSU (Hop and stick)"}, {"id": "lib-204", "name": "Lateral shuffle over BOSU", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Balance · hip", "defaultLoadType": "", "notes": "Balance · hip", "el": "Μετακίνηση πλάγια πάνω από BOSU (Lateral shuffle over BOSU)"}, {"id": "lib-205", "name": "Push-up on BOSU, dome up", "category": "Άνω άκρο", "equip": "BOSU", "group": "Chest · trunk", "defaultLoadType": "", "notes": "Chest · trunk", "el": "Κάμψεις με τα χέρια στο BOSU (θόλος πάνω)"}, {"id": "lib-206", "name": "Push-up on BOSU, dome down", "category": "Άνω άκρο", "equip": "BOSU", "group": "Chest · trunk", "defaultLoadType": "", "notes": "Chest · trunk", "el": "Κάμψεις με τα χέρια στο BOSU (θόλος κάτω)"}, {"id": "lib-207", "name": "BOSU plank", "category": "Κορμός", "equip": "BOSU", "group": "Trunk", "defaultLoadType": "", "notes": "Trunk", "el": "Plank στο BOSU"}, {"id": "lib-208", "name": "BOSU side plank", "category": "Κορμός", "equip": "BOSU", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Πλάγιο plank στο BOSU"}, {"id": "lib-209", "name": "BOSU mountain climber", "category": "Κορμός", "equip": "BOSU", "group": "Trunk · shoulder", "defaultLoadType": "", "notes": "Trunk · shoulder", "el": "Mountain climber στο BOSU"}, {"id": "lib-210", "name": "BOSU bird dog", "category": "Κορμός", "equip": "BOSU", "group": "Trunk · lumbar", "defaultLoadType": "", "notes": "Trunk · lumbar", "el": "Bird dog στο BOSU"}, {"id": "lib-211", "name": "BOSU crunch", "category": "Κορμός", "equip": "BOSU", "group": "Rectus abdominis", "defaultLoadType": "", "notes": "Rectus abdominis", "el": "Κοιλιακοί (crunch) στο BOSU"}, {"id": "lib-212", "name": "BOSU balance with ball catch", "category": "Ολικό σώμα", "equip": "BOSU", "group": "Proprioception", "defaultLoadType": "", "notes": "Proprioception", "el": "Ισορροπία στο BOSU με πιάσιμο μπάλας (Ball catch on BOSU)"}, {"id": "lib-213", "name": "BOSU balance with perturbation", "category": "Κάτω άκρο", "equip": "BOSU", "group": "Proprioception · ligaments", "defaultLoadType": "", "notes": "Proprioception · ligaments", "el": "Ισορροπία στο BOSU με εξωτερική διαταραχή (Perturbation)"}, {"id": "lib-214", "name": "Medicine ball chest pass", "category": "Άνω άκρο", "equip": "Medicine ball", "group": "Upper-limb power", "defaultLoadType": "", "notes": "Upper-limb power", "el": "Ρίψη στο στήθος στον τοίχο (Chest pass)"}, {"id": "lib-215", "name": "Medicine ball overhead throw", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Power · trunk", "defaultLoadType": "", "notes": "Power · trunk", "el": "Ρίψη πάνω από το κεφάλι στον τοίχο (Overhead throw)"}, {"id": "lib-216", "name": "Medicine ball overhead slam", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Full body · power", "defaultLoadType": "", "notes": "Full body · power", "el": "Χτύπημα στο έδαφος (Overhead slam)"}, {"id": "lib-217", "name": "Medicine ball rotational throw", "category": "Κορμός", "equip": "Medicine ball", "group": "Trunk power", "defaultLoadType": "", "notes": "Trunk power", "el": "Περιστροφική ρίψη στον τοίχο (Rotational throw)"}, {"id": "lib-218", "name": "Medicine ball side toss", "category": "Κορμός", "equip": "Medicine ball", "group": "Trunk power", "defaultLoadType": "", "notes": "Trunk power", "el": "Πλάγια ρίψη (Side toss)"}, {"id": "lib-219", "name": "Medicine ball scoop toss", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Posterior chain · power", "defaultLoadType": "", "notes": "Posterior chain · power", "el": "Ρίψη από κάτω προς τα πάνω (Scoop toss)"}, {"id": "lib-220", "name": "Wall ball", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Wall ball (κάθισμα και ρίψη)"}, {"id": "lib-221", "name": "Medicine ball squat to press", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Κάθισμα με πίεση πάνω από το κεφάλι (Squat to press)"}, {"id": "lib-222", "name": "Medicine ball lunge with rotation", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Quadriceps · obliques", "defaultLoadType": "", "notes": "Quadriceps · obliques", "el": "Προβολή με περιστροφή κορμού (Lunge with rotation)"}, {"id": "lib-223", "name": "Medicine ball overhead lunge", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Προβολή με μπάλα πάνω από το κεφάλι (Overhead lunge)"}, {"id": "lib-224", "name": "Single-leg Romanian deadlift with medicine ball", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Hamstrings · balance", "defaultLoadType": "", "notes": "Hamstrings · balance", "el": "Romanian deadlift μονοπλευρικό με μπάλα"}, {"id": "lib-225", "name": "Squat jump with medicine ball", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Power · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · plyometric", "tissue": "tendon", "el": "Άλμα στο κάθισμα με μπάλα (Squat jump with ball)"}, {"id": "lib-226", "name": "Medicine ball Russian twist", "category": "Κορμός", "equip": "Medicine ball", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ρωσικές στροφές με μπάλα (Russian twist)"}, {"id": "lib-227", "name": "Medicine ball wood chop", "category": "Κορμός", "equip": "Medicine ball", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ξυλοκόπημα με μπάλα (Medicine ball wood chop)"}, {"id": "lib-228", "name": "Sit-up with medicine ball", "category": "Κορμός", "equip": "Medicine ball", "group": "Rectus abdominis", "defaultLoadType": "", "notes": "Rectus abdominis", "el": "Κοιλιακοί με μπάλα (Sit-up with ball)"}, {"id": "lib-229", "name": "Medicine ball V-up", "category": "Κορμός", "equip": "Medicine ball", "group": "Rectus abdominis", "defaultLoadType": "", "notes": "Rectus abdominis", "el": "V-up με μπάλα"}, {"id": "lib-230", "name": "Plank with medicine ball pass", "category": "Κορμός", "equip": "Medicine ball", "group": "Trunk · shoulder", "defaultLoadType": "", "notes": "Trunk · shoulder", "el": "Plank με πέρασμα μπάλας (Plank pass)"}, {"id": "lib-231", "name": "Push-up on medicine ball", "category": "Άνω άκρο", "equip": "Medicine ball", "group": "Chest · shoulder", "defaultLoadType": "", "notes": "Chest · shoulder", "el": "Κάμψεις με τα χέρια σε μπάλα (Push-up on medicine ball)"}, {"id": "lib-232", "name": "Seated trunk rotation with medicine ball", "category": "Κορμός", "equip": "Medicine ball", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Καθιστή στροφή κορμού με μπάλα (Seated trunk rotation)"}, {"id": "lib-233", "name": "Medicine ball overhead carry", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Shoulder · trunk", "defaultLoadType": "", "notes": "Shoulder · trunk", "el": "Μεταφορά μπάλας πάνω από το κεφάλι (Overhead carry)"}, {"id": "lib-234", "name": "Bridge with ball squeeze", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Adductors · glutes", "defaultLoadType": "", "notes": "Adductors · glutes", "el": "Γέφυρα με μπάλα ανάμεσα στα γόνατα (Bridge with ball squeeze)"}, {"id": "lib-235", "name": "Adductor ball squeeze (isometric)", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Adductors", "defaultLoadType": "Ισομετρική", "notes": "Adductors", "tissue": "muscle", "el": "Ισομετρικό σφίξιμο μπάλας ανάμεσα στα γόνατα (Adductor squeeze)"}, {"id": "lib-236", "name": "Step-up with ball press", "category": "Ολικό σώμα", "equip": "Medicine ball", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Step-up με πίεση μπάλας (Step-up with ball press)"}, {"id": "lib-237", "name": "Single-leg balance with ball throw and catch", "category": "Κάτω άκρο", "equip": "Medicine ball", "group": "Proprioception · trunk", "defaultLoadType": "", "notes": "Proprioception · trunk", "el": "Μονοποδική ισορροπία με ρίψη και πιάσιμο μπάλας"}, {"id": "lib-238", "name": "Half-kneeling medicine ball throw", "category": "Κορμός", "equip": "Medicine ball", "group": "Trunk power", "defaultLoadType": "", "notes": "Trunk power", "el": "Μισή γονατιστή ρίψη μπάλας (Half-kneeling throw)"}, {"id": "lib-239", "name": "Plank", "category": "Κορμός", "equip": "Bodyweight", "group": "Trunk", "defaultLoadType": "", "notes": "Trunk", "el": "Plank (Μπροστινό στήριγμα)"}, {"id": "lib-240", "name": "Side plank", "category": "Κορμός", "equip": "Bodyweight", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Πλάγιο plank"}, {"id": "lib-241", "name": "Copenhagen plank, short lever", "category": "Κορμός", "equip": "Bodyweight", "group": "Adductors", "defaultLoadType": "", "notes": "Adductors", "el": "Copenhagen plank, κοντός μοχλός"}, {"id": "lib-242", "name": "Copenhagen plank, long lever", "category": "Κορμός", "equip": "Bodyweight", "group": "Adductors", "defaultLoadType": "", "notes": "Adductors", "el": "Copenhagen plank, μακρύς μοχλός"}, {"id": "lib-243", "name": "Dead bug", "category": "Κορμός", "equip": "Bodyweight", "group": "Deep core", "defaultLoadType": "", "notes": "Deep core", "el": "Dead bug"}, {"id": "lib-244", "name": "Bird dog", "category": "Κορμός", "equip": "Bodyweight", "group": "Trunk · lumbar", "defaultLoadType": "", "notes": "Trunk · lumbar", "el": "Bird dog"}, {"id": "lib-245", "name": "Hollow hold", "category": "Κορμός", "equip": "Bodyweight", "group": "Abdominals", "defaultLoadType": "", "notes": "Abdominals", "el": "Hollow hold"}, {"id": "lib-246", "name": "Crunch", "category": "Κορμός", "equip": "Bodyweight", "group": "Rectus abdominis", "defaultLoadType": "", "notes": "Rectus abdominis", "el": "Κοιλιακοί (Crunch)"}, {"id": "lib-247", "name": "Reverse crunch", "category": "Κορμός", "equip": "Bodyweight", "group": "Lower abdominals", "defaultLoadType": "", "notes": "Lower abdominals", "el": "Αντίστροφοι κοιλιακοί (Reverse crunch)"}, {"id": "lib-248", "name": "Bicycle crunch", "category": "Κορμός", "equip": "Bodyweight", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ποδήλατο (Bicycle crunch)"}, {"id": "lib-249", "name": "Leg raise", "category": "Κορμός", "equip": "Bodyweight", "group": "Lower abdominals · Psoas", "defaultLoadType": "", "notes": "Lower abdominals · Psoas", "el": "Ανύψωση ποδιών (Leg raise)"}, {"id": "lib-250", "name": "V-up", "category": "Κορμός", "equip": "Bodyweight", "group": "Rectus abdominis", "defaultLoadType": "", "notes": "Rectus abdominis", "el": "V-up"}, {"id": "lib-251", "name": "Russian twist", "category": "Κορμός", "equip": "Bodyweight", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ρωσικές στροφές (Russian twist)"}, {"id": "lib-252", "name": "Mountain climber", "category": "Κορμός", "equip": "Bodyweight", "group": "Trunk · shoulder", "defaultLoadType": "", "notes": "Trunk · shoulder", "el": "Mountain climber"}, {"id": "lib-253", "name": "Superman", "category": "Κορμός", "equip": "Bodyweight", "group": "Spinal extensors", "defaultLoadType": "", "notes": "Spinal extensors", "el": "Σούπερμαν (Superman)"}, {"id": "lib-254", "name": "Prone back extension", "category": "Κορμός", "equip": "Bodyweight", "group": "Spinal extensors", "defaultLoadType": "", "notes": "Spinal extensors", "el": "Έκταση κορμού πρηνής (Prone back extension)"}, {"id": "lib-255", "name": "Glute bridge", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Γέφυρα γλουτιαίων (Glute bridge)"}, {"id": "lib-256", "name": "Single-leg glute bridge", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Γέφυρα γλουτιαίων μονοπλευρική (Single-leg bridge)"}, {"id": "lib-257", "name": "Bodyweight hip thrust", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Hip thrust με βάρος σώματος"}, {"id": "lib-258", "name": "Clamshell", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Gluteus medius · rotators", "defaultLoadType": "", "notes": "Gluteus medius · rotators", "el": "Clamshell"}, {"id": "lib-259", "name": "Side-lying hip abduction", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Απαγωγή ισχίου σε πλαγιαστή θέση (Side-lying hip abduction)"}, {"id": "lib-260", "name": "Fire hydrant", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Fire hydrant"}, {"id": "lib-261", "name": "Nordic hamstring curl", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hamstrings", "defaultLoadType": "Έκκεντρη", "notes": "Hamstrings", "tissue": "muscle", "el": "Nordic hamstring curl"}, {"id": "lib-262", "name": "Assisted Nordic hamstring curl", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hamstrings", "defaultLoadType": "Έκκεντρη", "notes": "Hamstrings", "tissue": "muscle", "el": "Nordic hamstring curl με υποβοήθηση"}, {"id": "lib-263", "name": "Slider hamstring curl", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Slider hamstring curl (Κάμψη με ολίσθηση)"}, {"id": "lib-264", "name": "Isometric hamstring bridge hold", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hamstrings", "defaultLoadType": "Ισομετρική", "notes": "Hamstrings", "tissue": "muscle", "el": "Γέφυρα οπισθίων με κράτημα (Isometric hamstring bridge)"}, {"id": "lib-265", "name": "Single-leg hamstring bridge with heel raise", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Γέφυρα οπισθίων μονοπλευρική με ανύψωση πτέρνας"}, {"id": "lib-266", "name": "Hamstring walkout", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Hamstring walkout"}, {"id": "lib-267", "name": "Wall sit", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Quadriceps · isometric", "defaultLoadType": "Ισομετρική", "notes": "Quadriceps · isometric", "tissue": "tendon", "el": "Κάθισμα στον τοίχο (Wall sit)"}, {"id": "lib-268", "name": "Bodyweight squat", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Καθίσματα με βάρος σώματος (Bodyweight squat)"}, {"id": "lib-269", "name": "Bodyweight split squat", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Split squat με βάρος σώματος"}, {"id": "lib-270", "name": "Bodyweight lunge", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Προβολές με βάρος σώματος (Bodyweight lunge)"}, {"id": "lib-271", "name": "Bodyweight side lunge", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Adductors · glutes", "defaultLoadType": "", "notes": "Adductors · glutes", "el": "Πλάγιες προβολές με βάρος σώματος (Side lunge)"}, {"id": "lib-272", "name": "Cossack squat", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Adductors · mobility", "defaultLoadType": "", "notes": "Adductors · mobility", "el": "Cossack squat"}, {"id": "lib-273", "name": "Pistol squat to box", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Quadriceps · glutes", "defaultLoadType": "", "notes": "Quadriceps · glutes", "el": "Μονοποδικό κάθισμα σε κουτί (Pistol to box)"}, {"id": "lib-274", "name": "Sit-to-stand from chair", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Quadriceps · functional", "defaultLoadType": "", "notes": "Quadriceps · functional", "el": "Κάθισμα και σήκωμα από καρέκλα (Sit-to-stand)"}, {"id": "lib-275", "name": "Bodyweight calf raise", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Gastrocnemius", "defaultLoadType": "", "notes": "Gastrocnemius", "el": "Ανύψωση πτέρνας με βάρος σώματος (Calf raise)"}, {"id": "lib-276", "name": "Single-leg calf raise", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Gastrocnemius · Achilles", "defaultLoadType": "", "notes": "Gastrocnemius · Achilles", "el": "Ανύψωση πτέρνας μονοπλευρική (Single-leg calf raise)"}, {"id": "lib-277", "name": "Isometric calf hold on toes", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Achilles", "defaultLoadType": "Ισομετρική", "notes": "Achilles", "tissue": "tendon", "el": "Ισομετρικό κράτημα στις μύτες (Isometric calf hold)"}, {"id": "lib-278", "name": "Hip airplane", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Hip · balance", "defaultLoadType": "", "notes": "Hip · balance", "el": "Hip airplane"}, {"id": "lib-279", "name": "Single-leg stance", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Proprioception", "defaultLoadType": "", "notes": "Proprioception", "el": "Μονοποδική ισορροπία (Single-leg stance)"}, {"id": "lib-280", "name": "Push-up", "category": "Άνω άκρο", "equip": "Bodyweight", "group": "Chest · triceps", "defaultLoadType": "", "notes": "Chest · triceps", "el": "Κάμψεις με τα χέρια (Push-up)"}, {"id": "lib-281", "name": "Knee push-up", "category": "Άνω άκρο", "equip": "Bodyweight", "group": "Chest · triceps", "defaultLoadType": "", "notes": "Chest · triceps", "el": "Κάμψεις με τα χέρια με τα γόνατα στο έδαφος"}, {"id": "lib-282", "name": "Incline push-up", "category": "Άνω άκρο", "equip": "Bodyweight", "group": "Chest", "defaultLoadType": "", "notes": "Chest", "el": "Κάμψεις με τα χέρια σε κεκλιμένη θέση (Incline push-up)"}, {"id": "lib-283", "name": "Decline push-up", "category": "Άνω άκρο", "equip": "Bodyweight", "group": "Upper chest · deltoid", "defaultLoadType": "", "notes": "Upper chest · deltoid", "el": "Κάμψεις με πόδια ανυψωμένα (Decline push-up)"}, {"id": "lib-284", "name": "Pull-up", "category": "Άνω άκρο", "equip": "Bodyweight", "group": "Lats · biceps", "defaultLoadType": "", "notes": "Lats · biceps", "el": "Έλξεις στην μπάρα (Pull-up)"}, {"id": "lib-285", "name": "Inverted row", "category": "Άνω άκρο", "equip": "Bodyweight", "group": "Back · biceps", "defaultLoadType": "", "notes": "Back · biceps", "el": "Αντίστροφη κωπηλατική (Inverted row)"}, {"id": "lib-286", "name": "Burpee", "category": "Ολικό σώμα", "equip": "Bodyweight", "group": "Full body", "defaultLoadType": "", "notes": "Full body", "el": "Burpee"}, {"id": "lib-287", "name": "Squat jump", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Power · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · plyometric", "tissue": "tendon", "el": "Άλμα στο κάθισμα (Squat jump)"}, {"id": "lib-288", "name": "Tuck jump", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Power · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · plyometric", "tissue": "tendon", "el": "Άλμα με μαζεμένα πόδια (Tuck jump)"}, {"id": "lib-289", "name": "Broad jump", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Power · horizontal", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Power · horizontal", "tissue": "tendon", "el": "Άλμα εις μήκος (Broad jump)"}, {"id": "lib-290", "name": "Skater bound", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Gluteus medius · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Gluteus medius · plyometric", "tissue": "tendon", "el": "Πλάγια άλματα (Skater bound)"}, {"id": "lib-291", "name": "Single-leg hop", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Plyometric · knee control", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Plyometric · knee control", "tissue": "tendon", "el": "Μονοποδικό άλμα (Single-leg hop)"}, {"id": "lib-292", "name": "Pogo jumps", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Achilles · plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Achilles · plyometric", "tissue": "tendon", "el": "Μικρά άλματα (Pogo jumps)"}, {"id": "lib-293", "name": "Drop jump", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Plyometric", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Plyometric", "tissue": "tendon", "el": "Άλμα με πτώση και αναπήδηση (Drop jump)"}, {"id": "lib-294", "name": "Jump rope", "category": "Κάτω άκρο", "equip": "Bodyweight", "group": "Achilles · cardio", "defaultLoadType": "Πλειομετρική (SSC)", "notes": "Achilles · cardio", "tissue": "tendon", "el": "Άλματα με σχοινάκι (Jump rope)"}, {"id": "lib-295", "name": "Banded squat (band above knees)", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Glutes · Quadriceps", "defaultLoadType": "", "notes": "Glutes · Quadriceps", "el": "Καθίσματα με λάστιχο στα γόνατα (Banded squat)"}, {"id": "lib-296", "name": "Lateral band walk", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Πλάγιο περπάτημα με λάστιχο (Lateral band walk)"}, {"id": "lib-297", "name": "Monster walk with band", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Monster walk με λάστιχο"}, {"id": "lib-298", "name": "Banded glute bridge", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Glutes", "defaultLoadType": "", "notes": "Glutes", "el": "Γέφυρα γλουτιαίων με λάστιχο (Banded glute bridge)"}, {"id": "lib-299", "name": "Banded clamshell", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Clamshell με λάστιχο"}, {"id": "lib-300", "name": "Standing banded hip abduction", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Gluteus medius", "defaultLoadType": "", "notes": "Gluteus medius", "el": "Απαγωγή ισχίου όρθιος με λάστιχο"}, {"id": "lib-301", "name": "Banded terminal knee extension", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Vastus medialis · Quadriceps", "defaultLoadType": "", "notes": "Vastus medialis · Quadriceps", "el": "Τελική έκταση γονάτου με λάστιχο (Banded TKE)"}, {"id": "lib-302", "name": "Prone banded hamstring curl", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Hamstrings", "defaultLoadType": "", "notes": "Hamstrings", "el": "Κάμψη γονάτου πρηνής με λάστιχο (Banded hamstring curl)"}, {"id": "lib-303", "name": "Spanish squat with band", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Patellar tendon", "defaultLoadType": "Ισομετρική", "notes": "Patellar tendon", "tissue": "tendon", "el": "Ισπανικό κάθισμα με λάστιχο (Spanish squat)"}, {"id": "lib-304", "name": "Banded ankle eversion", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Peroneals", "defaultLoadType": "", "notes": "Peroneals", "el": "Ανατροπή αστραγάλου με λάστιχο (Eversion)"}, {"id": "lib-305", "name": "Banded ankle inversion", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Tibialis posterior", "defaultLoadType": "", "notes": "Tibialis posterior", "el": "Αναστροφή αστραγάλου με λάστιχο (Inversion)"}, {"id": "lib-306", "name": "Banded ankle dorsiflexion", "category": "Κάτω άκρο", "equip": "Resistance band", "group": "Tibialis anterior", "defaultLoadType": "", "notes": "Tibialis anterior", "el": "Ραχιαία κάμψη αστραγάλου με λάστιχο"}, {"id": "lib-307", "name": "Banded row", "category": "Άνω άκρο", "equip": "Resistance band", "group": "Back", "defaultLoadType": "", "notes": "Back", "el": "Κωπηλατική με λάστιχο (Banded row)"}, {"id": "lib-308", "name": "Band pull-apart", "category": "Άνω άκρο", "equip": "Resistance band", "group": "Rear deltoid · rhomboids", "defaultLoadType": "", "notes": "Rear deltoid · rhomboids", "el": "Διάνοιξη λάστιχου (Band pull-apart)"}, {"id": "lib-309", "name": "Banded face pull", "category": "Άνω άκρο", "equip": "Resistance band", "group": "Rear deltoid", "defaultLoadType": "", "notes": "Rear deltoid", "el": "Face pull με λάστιχο"}, {"id": "lib-310", "name": "Banded shoulder external rotation", "category": "Άνω άκρο", "equip": "Resistance band", "group": "Rotator cuff", "defaultLoadType": "", "notes": "Rotator cuff", "el": "Έξω στροφή ώμου με λάστιχο"}, {"id": "lib-311", "name": "Banded shoulder internal rotation", "category": "Άνω άκρο", "equip": "Resistance band", "group": "Subscapularis", "defaultLoadType": "", "notes": "Subscapularis", "el": "Έσω στροφή ώμου με λάστιχο"}, {"id": "lib-312", "name": "Banded Pallof press", "category": "Κορμός", "equip": "Resistance band", "group": "Anti-rotation", "defaultLoadType": "", "notes": "Anti-rotation", "el": "Pallof press με λάστιχο"}, {"id": "lib-313", "name": "Banded wood chop", "category": "Κορμός", "equip": "Resistance band", "group": "Obliques", "defaultLoadType": "", "notes": "Obliques", "el": "Ξυλοκόπημα με λάστιχο (Band chop)"}];
+/* ===== Νέα οθόνη καταγραφής (κάρτες, iPad) + πρόοδος + ομαδική συνεδρία ===== */
+const QS_TAP = { touchAction: "manipulation", WebkitTapHighlightColor: "transparent", userSelect: "none" };
+const qsBlank = () => ({ name: "", lt: "", uni: false, reps2: "", load2: "", sets: "3", reps: "10", load: "", tempo: "", dur: "", rpe: "", pd: "", p24: "", note: "", more: false, detail: false, sd: null });
+const qsNum = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
+const qsFmt = (n) => String(Math.round(n * 100) / 100);
+function qsLast(ents, name, before) {
+  const l = (ents || []).filter((e) => e.activity === name && (!before || e.date < before)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
+  if (!l) return null;
+  const rows = l.setRows || [], uni = l.setMode === "U", r0 = rows[0] || {}, c = (uni ? r0.L : r0.B) || {}, c2 = (uni ? r0.R : null) || {};
+  const sets = rows.length || parseInt(l.sets) || 0, reps = c.reps || l.reps || "", load = c.load || l.resistance || "";
+  const rp = l.intensity !== undefined && l.intensity !== "" && l.intensity !== null ? l.intensity : null;
+  const txt = `${sets || "–"} × ${uni ? (c.reps || "–") + "/" + (c2.reps || "–") : (reps || "–")}${load ? " · " + load + (uni && c2.load ? "/" + c2.load : "") + " kg" : ""}${rp !== null ? " · RPE " + rp : ""}`;
+  return { rows: uni ? null : rows.map((r) => ({ reps: String(((r.B || {}).reps) || ""), load: String(((r.B || {}).load) || "") })), date: l.date, sets: String(sets || ""), reps: String(reps), reps2: String(c2.reps || ""), load: String(load), load2: String(c2.load || ""), uni, rpe: rp !== null ? String(rp) : "", lt: l.loadType || "", txt };
+}
+function qsFromLast(name, last, ex) {
+  const r = qsBlank(); r.name = name;
+  if (ex && ex.defaultLoadType) r.lt = ex.defaultLoadType;
+  if (last) { r.sets = last.sets || "3"; r.reps = last.reps || "10"; r.load = last.load; r.uni = last.uni; r.reps2 = last.reps2; r.load2 = last.load2; if (last.lt) r.lt = last.lt; }
+  return r;
+}
+const QS = { ink: "#16130F", or: "#E8590C", or2: "#FFE9DC", bg: "#F6F5F2", ln: "#E7E4DE", dim: "#7A756C" };
+function Stepper({ label, value, onChange, step, min, max, unit, compact, prev }) {
+  const st = step || 1, n = qsNum(value);
+  const set = (v) => onChange(qsFmt(Math.min(max == null ? 9999 : max, Math.max(min == null ? 0 : min, v))));
+  const h = compact ? 46 : 54;
+  const bm = { flex: 1, height: h, borderRadius: 999, background: "#fff", border: `1px solid ${QS.ln}`, fontSize: 28, lineHeight: "1", cursor: "pointer", color: QS.ink, padding: 0, ...QS_TAP };
+  const bp = { ...bm, background: QS.ink, color: "#fff", border: "none" };
+  const d = prev !== undefined && prev !== "" ? qsNum(value) - qsNum(prev) : 0;
+  if (compact) return (
+    <div style={{ background: QS.bg, borderRadius: 18, padding: "6px 8px 8px", textAlign: "center", minWidth: 0 }}>
+      <div style={{ fontSize: 12, color: QS.dim }}>{label}{prev !== undefined && prev !== "" ? <span> · πριν {prev}{d !== 0 && value !== "" ? <b style={{ color: d > 0 ? QS.or : QS.dim, marginLeft: 4 }}>{d > 0 ? "+" : ""}{qsFmt(d)}</b> : null}</span> : null}</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+        <button type="button" aria-label={`${label} μείωση`} onClick={() => set(n - st)} style={{ ...bm, flex: "none", width: 40, height: 40, fontSize: 24 }}>−</button>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", minWidth: 0 }}>
+          <input aria-label={label} inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: unit ? 46 : 50, textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: "-0.03em", border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none", minWidth: 0 }} />
+        </div>
+        <button type="button" aria-label={`${label} αύξηση`} onClick={() => set(n + st)} style={{ ...bp, flex: "none", width: 40, height: 40, fontSize: 24 }}>+</button>
+      </div>
+    </div>
+  );
+  return (
+    <div style={{ background: QS.bg, borderRadius: 22, padding: "10px 10px 10px", textAlign: "center", minWidth: 0 }}>
+      <div style={{ fontSize: 12.5, color: QS.dim }}>{label}</div>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", minWidth: 0, margin: "2px 0 0" }}>
+        <input aria-label={label} inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: unit ? "62%" : "100%", textAlign: unit ? "right" : "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: compact ? 34 : 46, letterSpacing: "-0.03em", border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none", minWidth: 0 }} />
+        {unit && <span style={{ fontSize: 15, color: QS.dim, fontWeight: 500, marginLeft: 3 }}>{unit}</span>}
+      </div>
+      <div style={{ fontSize: 12.5, color: QS.dim, minHeight: 18, marginBottom: 6 }}>{prev !== undefined && prev !== "" ? <>πριν {prev}{d !== 0 && value !== "" ? <b style={{ color: d > 0 ? QS.or : QS.dim, marginLeft: 6 }}>{d > 0 ? "+" : ""}{qsFmt(d)}</b> : null}</> : ""}</div>
+      <div style={{ display: "flex", gap: 6 }}>
+        <button type="button" aria-label={`${label} μείωση`} onClick={() => set(n - st)} style={bm}>−</button>
+        <button type="button" aria-label={`${label} αύξηση`} onClick={() => set(n + st)} style={bp}>+</button>
+      </div>
+    </div>
+  );
+}
+function Scale({ label, value, onChange, max, pain, compact }) {
+  return (
+    <div style={{ marginTop: 10, minWidth: 0 }}>
+      <div style={{ fontSize: 12.5, color: QS.dim, marginBottom: 4 }}>{label}</div>
+      <div style={{ display: "grid", gridTemplateColumns: compact ? "repeat(6, 1fr)" : "repeat(11, 1fr)", gap: 4 }}>
+        {Array.from({ length: max + 1 }, (_, i) => {
+          const has = value !== "", cur = has && Number(value) === i, fill = has && i < Number(value);
+          return <button key={i} type="button" aria-label={`${label} ${i}`} onClick={() => onChange(cur ? "" : String(i))} style={{ minWidth: 0, height: 42, borderRadius: 12, border: "none", background: cur ? QS.or : fill ? QS.or2 : "#EEECE7", color: cur ? "#fff" : fill ? QS.or : QS.dim, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: compact ? 14 : 13, cursor: "pointer", padding: 0, ...QS_TAP }}>{i}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
+const QS_EQ = { "Leg extension": ["LE", 0], "Smith machine": ["SM", 1], "Cable crossover": ["CB", 0], "Free weights": ["DB", 2], "Barbell": ["BB", 1], "Step / Box": ["ST", 2], "BOSU": ["BO", 0], "Medicine ball": ["MB", 1], "Bodyweight": ["BW", 2], "Resistance band": ["RB", 0] };
+const QS_TINT = [{ bg: "#FFE9DC", fg: "#E8590C" }, { bg: "#16130F", fg: "#fff" }, { bg: "#ECE9E3", fg: "#16130F" }];
+function EqBadge({ equip, size }) {
+  const m = QS_EQ[equip] || [(equip || "EX").slice(0, 2).toUpperCase(), 2], t = QS_TINT[m[1]], z = size || 44;
+  return <div aria-hidden="true" style={{ width: z, height: z, borderRadius: 14, background: t.bg, color: t.fg, display: "grid", placeItems: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: z * 0.34, flex: "none", letterSpacing: "-0.02em" }}>{m[0]}</div>;
+}
+function MiniStep({ value, onChange, step, max, done }) {
+  const n = qsNum(value), set = (v) => onChange(qsFmt(Math.min(max, Math.max(0, v))));
+  const b = { width: 34, height: 44, border: "none", background: "transparent", fontSize: 22, color: QS.dim, cursor: "pointer", padding: 0, ...QS_TAP };
+  return (
+    <div style={{ display: "flex", alignItems: "center", background: done ? "#E8F6EC" : QS.bg, borderRadius: 14, minWidth: 0 }}>
+      <button type="button" aria-label="decrease" onClick={() => set(n - step)} style={b}>−</button>
+      <input inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: "100%", minWidth: 0, textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none" }} />
+      <button type="button" aria-label="increase" onClick={() => set(n + step)} style={b}>+</button>
+    </div>
+  );
+}
+function SetTable({ row, onChange, last, onSetDone }) {
+  const sd = row.sd || [];
+  const setSd = (next) => onChange({ ...row, sd: next });
+  const upd = (i, k, v) => setSd(sd.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const toggle = (i) => { const was = sd[i].done; upd(i, "done", !was); if (!was && onSetDone) onSetDone(); };
+  const grid = { display: "grid", gridTemplateColumns: "30px 62px minmax(0,1fr) minmax(0,1fr) 46px", gap: 6, alignItems: "center" };
+  const h = { fontSize: 11.5, color: QS.dim, textAlign: "center" };
+  return (
+    <div style={{ marginTop: 2 }}>
+      <div style={{ ...grid, marginBottom: 4 }}><span style={h}>Set</span><span style={h}>Previous</span><span style={h}>kg</span><span style={h}>Reps</span><span /></div>
+      {sd.map((x, i) => {
+        const p = last && last.rows && last.rows[i];
+        return (
+          <div key={i} style={{ ...grid, marginBottom: 6 }}>
+            <div style={{ width: 30, height: 30, borderRadius: 10, background: x.done ? QS.ink : QS.bg, color: x.done ? "#fff" : QS.dim, display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13 }}>{i + 1}</div>
+            <button type="button" onClick={() => p && setSd(sd.map((y, j) => (j === i ? { ...y, kg: p.load, reps: p.reps } : y)))} style={{ border: "none", background: "none", color: QS.dim, fontSize: 12, padding: 0, cursor: p ? "pointer" : "default", ...QS_TAP }}>{p ? `${p.load || "–"}×${p.reps || "–"}` : "–"}</button>
+            <MiniStep value={x.kg} onChange={(v) => upd(i, "kg", v)} step={2.5} max={500} done={x.done} />
+            <MiniStep value={x.reps} onChange={(v) => upd(i, "reps", v)} step={1} max={100} done={x.done} />
+            <button type="button" aria-label={`Set ${i + 1} done`} onClick={() => toggle(i)} style={{ width: 46, height: 44, borderRadius: 14, border: "none", background: x.done ? "#2F9E5B" : QS.bg, color: x.done ? "#fff" : QS.dim, fontSize: 20, cursor: "pointer", padding: 0, ...QS_TAP }}>✓</button>
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        <button type="button" onClick={() => { const l = sd[sd.length - 1] || { kg: "", reps: "10" }; setSd([...sd, { kg: l.kg, reps: l.reps, done: false }]); }} style={{ flex: 1, height: 44, borderRadius: 14, border: `1.5px dashed ${QS.ln}`, background: "none", color: QS.ink, fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP }}>+ Add set</button>
+        {sd.length > 1 && <button type="button" onClick={() => setSd(sd.slice(0, -1))} style={{ height: 44, padding: "0 16px", borderRadius: 14, border: "none", background: QS.bg, color: QS.dim, fontSize: 14, cursor: "pointer", ...QS_TAP }}>Remove last</button>}
+      </div>
+    </div>
+  );
+}
+function ExCard({ row, onChange, onRemove, last, loadTypes, compact, tag, equip, best, onSetDone }) {
+  const u = (k, v) => onChange({ ...row, [k]: v });
+  const chip = { fontSize: 12.5, background: QS.bg, color: QS.dim, borderRadius: 999, padding: "6px 13px", border: "none", cursor: "pointer", ...QS_TAP };
+  const sel = { ...inputStyle, padding: "10px", fontSize: 14, borderRadius: 12 };
+  const topKg = row.detail ? Math.max(0, ...(row.sd || []).map((x) => qsNum(x.kg))) : qsNum(row.load);
+  const isPR = best > 0 && topKg > best;
+  const setDetail = (on) => {
+    if (on && !row.sd) { const n = Math.max(1, parseInt(row.sets) || 3); const lr = last && last.rows && last.rows.length ? last.rows : null; onChange({ ...row, detail: true, sd: Array.from({ length: n }, (_, i) => ({ kg: lr && lr[i] ? lr[i].load : row.load, reps: lr && lr[i] ? lr[i].reps : row.reps, done: false })) }); }
+    else onChange({ ...row, detail: on });
+  };
+  const seg = (on) => ({ border: "none", cursor: "pointer", borderRadius: 999, padding: "7px 14px", fontSize: 13, fontWeight: 600, background: on ? QS.ink : "transparent", color: on ? "#fff" : QS.dim, ...QS_TAP });
+  return (
+    <div className="ll-excard" style={{ background: "#fff", borderRadius: 26, padding: compact ? "14px 12px" : "16px 18px 16px", marginBottom: 14, boxShadow: `0 1px 0 ${QS.ln}, 0 12px 28px -18px rgba(22,19,15,.28)` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+        {!compact && <EqBadge equip={equip} />}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: compact ? 15 : 18, letterSpacing: "-0.01em", lineHeight: 1.2 }}>{row.name}{tag}{isPR && <span style={{ marginLeft: 8, background: QS.or, color: "#fff", borderRadius: 999, padding: "2px 9px", fontSize: 11.5, fontWeight: 700, verticalAlign: "middle" }}>NEW PR</span>}</div>
+          <div style={{ fontSize: 12.5, color: QS.dim, marginTop: 2 }}>{equip || ""}{last ? `${equip ? " · " : ""}Last: ${last.txt}` : `${equip ? " · " : ""}First time`}</div>
+        </div>
+        <button type="button" aria-label="Remove exercise" onClick={onRemove} style={{ background: "none", border: "none", color: QS.dim, fontSize: 26, cursor: "pointer", width: 40, height: 40, padding: 0, ...QS_TAP }}>×</button>
+      </div>
+      {!compact && !row.uni && (
+        <div style={{ display: "inline-flex", background: QS.bg, borderRadius: 999, padding: 3, marginBottom: 10 }}>
+          <button type="button" onClick={() => setDetail(false)} style={seg(!row.detail)}>Quick</button>
+          <button type="button" onClick={() => setDetail(true)} style={seg(!!row.detail)}>Per set</button>
+        </div>
+      )}
+      {row.detail && !row.uni && !compact ? <SetTable row={row} onChange={onChange} last={last} onSetDone={onSetDone} /> : (
+        <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+          <Stepper compact={compact} label="Sets" value={row.sets} onChange={(v) => u("sets", v)} min={0} max={20} prev={last ? last.sets : undefined} />
+          {row.uni ? (<>
+            <Stepper compact={compact} label="Reps left" value={row.reps} onChange={(v) => u("reps", v)} max={100} prev={last ? last.reps : undefined} />
+            <Stepper compact={compact} label="Reps right" value={row.reps2} onChange={(v) => u("reps2", v)} max={100} prev={last ? last.reps2 : undefined} />
+            <Stepper compact={compact} label="Load left" unit="kg" value={row.load} onChange={(v) => u("load", v)} step={2.5} max={500} prev={last ? last.load : undefined} />
+            <Stepper compact={compact} label="Load right" unit="kg" value={row.load2} onChange={(v) => u("load2", v)} step={2.5} max={500} prev={last ? last.load2 : undefined} />
+          </>) : (<>
+            <Stepper compact={compact} label="Reps" value={row.reps} onChange={(v) => u("reps", v)} max={100} prev={last ? last.reps : undefined} />
+            <Stepper compact={compact} label="Load" unit="kg" value={row.load} onChange={(v) => u("load", v)} step={2.5} max={500} prev={last ? last.load : undefined} />
+          </>)}
+        </div>
+      )}
+      <Scale compact={compact} label="Effort (RPE 0–10)" value={row.rpe} onChange={(v) => u("rpe", v)} max={10} />
+      <Scale compact={compact} label="Pain during exercise" value={row.pd} onChange={(v) => u("pd", v)} max={10} pain />
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12, alignItems: "center" }}>
+        <button type="button" onClick={() => onChange({ ...row, uni: !row.uni, detail: false })} style={{ ...chip, background: row.uni ? QS.or2 : QS.bg, color: row.uni ? QS.or : QS.dim, fontWeight: row.uni ? 700 : 400 }}>{row.uni ? "Left / Right ✓" : "Left / Right"}</button>
+        <button type="button" onClick={() => u("more", !row.more)} style={chip}>{row.more ? "Less" : "More"}</button>
+      </div>
+      {row.more && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+          <select aria-label="Contraction type" value={row.lt} onChange={(e) => u("lt", e.target.value)} style={sel}><option value="">Contraction —</option>{(loadTypes || []).map((o) => <option key={o} value={o}>{String(o).split(" (")[0]}</option>)}</select>
+          <select aria-label="Tempo" value={row.tempo} onChange={(e) => u("tempo", e.target.value)} style={sel}>{["", "Slow", "Slow Heavy", "Fast", "Quick", "Explosive"].map((o) => <option key={o} value={o}>{o || "Tempo —"}</option>)}</select>
+          <input aria-label="Hold seconds" inputMode="numeric" placeholder="Hold (s)" value={row.dur} onChange={(e) => u("dur", e.target.value)} style={sel} />
+          <input aria-label="Note" placeholder="Note" value={row.note} onChange={(e) => u("note", e.target.value)} style={sel} />
+        </div>
+      )}
+    </div>
+  );
+}
+function ExPicker({ exercises, onPick, onClose, title, compactList }) {
+  const [q, setQ] = useState(""), [eq, setEq] = useState(""), [cat, setCat] = useState("");
+  const equips = Array.from(new Set(exercises.map((e) => e.equip).filter(Boolean)));
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const nq = norm(q);
+  const res = exercises.filter((e) => (!eq || e.equip === eq) && (!cat || e.category === cat) && (!nq || norm(e.name).includes(nq) || norm(e.el).includes(nq) || norm(e.group || e.notes).includes(nq)));
+  const shown = res.slice(0, 80);
+  const chip = (on) => ({ fontWeight: 500, fontSize: 13, border: `1px solid ${on ? T.paper : T.panelLine}`, background: on ? T.paper : "#fff", color: on ? "#fff" : T.paper, borderRadius: 999, padding: "8px 13px", cursor: "pointer", whiteSpace: "nowrap", ...QS_TAP });
+  const exact = exercises.some((e) => norm(e.name) === nq);
+  return (
+    <div className="ll-expicker" style={{ display: "flex", flexDirection: "column", minHeight: 0, height: "100%" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <input aria-label="Αναζήτηση άσκησης" autoFocus={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Αναζήτηση άσκησης (${exercises.length})`} style={{ ...inputStyle, flex: 1, padding: "12px 14px", fontSize: 16, borderRadius: 14 }} />
+        {onClose && <button type="button" onClick={onClose} style={{ ...chip(false), padding: "11px 16px" }}>Κλείσιμο</button>}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+        <button type="button" onClick={() => setEq("")} style={chip(!eq)}>Όλα</button>
+        {equips.map((e) => <button key={e} type="button" onClick={() => setEq(eq === e ? "" : e)} style={chip(eq === e)}>{e}</button>)}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+        {EXERCISE_CATEGORIES.slice(0, 4).map((c) => <button key={c} type="button" onClick={() => setCat(cat === c ? "" : c)} style={{ ...chip(cat === c), fontSize: 12, padding: "6px 11px" }}>{c}</button>)}
+      </div>
+      <div style={{ overflowY: "auto", flex: 1, minHeight: 0, maxHeight: compactList ? 360 : undefined, WebkitOverflowScrolling: "touch" }}>
+        {shown.map((e) => (
+          <div key={e.id} role="button" tabIndex={0} onClick={() => onPick(e.name, e)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 4px", borderBottom: "1px solid #EEF1F0", cursor: "pointer", ...QS_TAP }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.25 }}>{e.name}</div>
+              <div style={{ fontSize: 12, color: T.paperDim }}>{[e.equip, e.group || e.notes].filter(Boolean).join(" · ")}</div>
+            </div>
+            <div aria-hidden="true" style={{ marginLeft: "auto", width: 40, height: 40, borderRadius: "50%", background: "#E9F3F1", color: T.gold, display: "grid", placeItems: "center", fontSize: 24, flex: "none" }}>+</div>
+          </div>
+        ))}
+        {res.length > shown.length && <div style={{ fontSize: 12, color: T.paperDim, padding: 8 }}>Εμφανίζονται οι πρώτες {shown.length} από {res.length}. Γράψε για να στενέψεις την αναζήτηση.</div>}
+        {!res.length && <div style={{ fontSize: 13, color: T.paperDim, padding: 10 }}>Δεν βρέθηκε άσκηση.</div>}
+        {q.trim() && !exact && <div role="button" tabIndex={0} onClick={() => onPick(q.trim(), null)} style={{ padding: "12px 6px", color: T.gold, fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP }}>+ Προσθήκη «{q.trim()}» ως δική μου άσκηση</div>}
+      </div>
+    </div>
+  );
+}
+function qsBest(ents, name, before) {
+  let m = 0;
+  (ents || []).forEach((e) => { if (e.activity !== name || (before && e.date >= before)) return; (e.setList || []).forEach((x) => { m = Math.max(m, qsNum(x.load)); }); if (!(e.setList || []).length) m = Math.max(m, qsNum(e.resistance)); });
+  return m;
+}
+function RestTimer({ endAt, onSet, secs, onSkip }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!endAt) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [endAt]);
+  const left = endAt ? Math.max(0, Math.ceil((endAt - now) / 1000)) : 0;
+  const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
+  const b = (on) => ({ border: "none", borderRadius: 999, padding: "8px 12px", fontSize: 13, fontWeight: 600, cursor: "pointer", background: on ? QS.or : "rgba(255,255,255,.12)", color: "#fff", ...QS_TAP });
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      {endAt && left > 0 ? <><span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 22, color: QS.or, minWidth: 64 }}>{mm}:{ss}</span><button type="button" onClick={onSkip} style={b(false)}>Skip</button></>
+        : <><span style={{ fontSize: 12.5, opacity: 0.7 }}>Rest</span>{[60, 90, 120, 180].map((s) => <button key={s} type="button" onClick={() => onSet(s)} style={b(secs === s)}>{s}s</button>)}</>}
+    </div>
+  );
+}
+function LoadCards({ onSave, loadTypes, exercises, entries, sessionDate }) {
+  const [rows, setRows] = useState([]);
+  const [pick, setPick] = useState(false);
+  const [rest, setRest] = useState(90), [endAt, setEndAt] = useState(0);
+  const lastOfName = (n) => qsLast(entries, n, sessionDate);
+  const add = (name, ex) => { setRows((r) => [...r, qsFromLast(name, lastOfName(name), ex)]); setPick(false); };
+  const copyPrev = () => {
+    const days = Array.from(new Set((entries || []).filter((e) => e.date < sessionDate).map((e) => e.date))).sort().reverse();
+    if (!days.length) return;
+    const names = []; (entries || []).filter((e) => e.date === days[0]).forEach((e) => { if (e.activity && !names.includes(e.activity)) names.push(e.activity); });
+    setRows((r) => [...r, ...names.filter((n) => !r.some((x) => x.name === n)).map((n) => qsFromLast(n, lastOfName(n), exercises.find((e) => e.name === n)))]);
+  };
+  const valid = rows.filter((r) => r.name.trim());
+  const nSets = valid.reduce((a, r) => a + (r.detail && r.sd ? r.sd.length : parseInt(r.sets) || 0), 0);
+  const vol = Math.round(valid.reduce((a, r) => a + (r.detail && r.sd ? r.sd.reduce((s, x) => s + qsNum(x.kg) * qsNum(x.reps), 0) : (parseInt(r.sets) || 0) * qsNum(r.reps) * qsNum(r.load)), 0));
+  const btn = { border: `1.5px solid ${QS.ink}`, background: "none", color: QS.ink, borderRadius: 999, padding: "12px 20px", fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP };
+  const hasPrev = (entries || []).some((e) => e.date < sessionDate);
+  const stat = (v, l, hot) => <div style={{ flex: 1, background: hot ? QS.ink : "#fff", color: hot ? "#fff" : QS.ink, borderRadius: 20, padding: "10px 16px", boxShadow: hot ? "none" : `0 1px 0 ${QS.ln}` }}><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: "-0.02em", color: hot ? QS.or : QS.ink }}>{v}</div><div style={{ fontSize: 12, opacity: 0.65 }}>{l}</div></div>;
+  return (
+    <div className="ll-loadcards">
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+        <button type="button" onClick={() => setPick((v) => !v)} style={{ ...btn, background: QS.ink, color: "#fff", border: "none" }}>+ Add exercise</button>
+        {hasPrev && <button type="button" onClick={copyPrev} style={btn}>Copy last session</button>}
+      </div>
+      {rows.length > 0 && <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{stat(valid.length, "Exercises")}{stat(nSets, "Sets")}{stat(vol.toLocaleString("en-US"), "Volume (kg)", true)}</div>}
+      {pick && <div style={{ background: "#fff", border: `1px solid ${T.panelLine}`, borderRadius: 18, padding: 12, marginBottom: 12, height: 440 }}><ExPicker exercises={exercises} onPick={add} onClose={() => setPick(false)} /></div>}
+      {!rows.length && !pick && <div style={{ fontSize: 13, color: T.paperDim, padding: "18px 4px" }}>Tap “Add exercise” and pick one from the library.</div>}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 0 }}>
+        {rows.map((r, i) => <ExCard key={i} row={r} equip={(exercises.find((e) => e.name === r.name) || {}).equip} best={qsBest(entries, r.name, sessionDate)} last={lastOfName(r.name)} loadTypes={loadTypes} onSetDone={() => setEndAt(Date.now() + rest * 1000)} onChange={(nr) => setRows((x) => x.map((y, j) => (j === i ? nr : y)))} onRemove={() => setRows((x) => x.filter((_, j) => j !== i))} />)}
+      </div>
+      {rows.length > 0 && (
+        <div style={{ position: "sticky", bottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: QS.ink, color: "#fff", borderRadius: 999, padding: "8px 8px 8px 20px", marginTop: 8, zIndex: 5, flexWrap: "wrap" }}>
+          <RestTimer endAt={endAt} secs={rest} onSet={(s) => { setRest(s); }} onSkip={() => setEndAt(0)} />
+          <button type="button" disabled={!valid.length} onClick={() => { onSave(valid.map((r) => ({ ...r, sets: String(r.sets), reps: String(r.reps) }))); setRows([]); setEndAt(0); }} style={{ background: QS.or, color: "#fff", border: "none", borderRadius: 999, padding: "14px 30px", fontSize: 15, fontWeight: 700, cursor: "pointer", ...QS_TAP }}>Save {valid.length}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+/* ---------- Πρόοδος ---------- */
+function ProgressPanel({ entries, selected, onSelect, tissueLabel }) {
+  const byEx = {}; (entries || []).forEach((e) => { if (e.activity) (byEx[e.activity] = byEx[e.activity] || []).push(e); });
+  const sess = (es) => {
+    const g = {}; es.forEach((e) => { (g[e.date] = g[e.date] || []).push(e); });
+    return Object.keys(g).sort().map((d) => {
+      const ls = []; g[d].forEach((e) => { (e.setList || []).forEach((x) => { const v = qsNum(x.load); if (v > 0) ls.push(v); }); const r = qsNum(e.resistance); if (!(e.setList || []).length && r > 0) ls.push(r); });
+      const rp = g[d].map((e) => Number(e.intensity)).filter((x) => !isNaN(x) && x > 0);
+      const sets = g[d].reduce((a, e) => a + ((e.setRows && e.setRows.length) || parseInt(e.sets) || 0), 0);
+      return { d, load: ls.length ? Math.max(...ls) : null, rpe: rp.length ? Math.round(rp.reduce((a, b) => a + b, 0) / rp.length * 10) / 10 : null, p24: Math.max(0, ...g[d].map((e) => Number(e.pain24h) || 0)), pk: Math.max(0, ...g[d].map((e) => Number(e.painDuring) || 0)), sets };
+    });
+  };
+  const names = Object.keys(byEx).sort((a, b) => { const la = byEx[a].reduce((m, e) => (e.date > m ? e.date : m), ""), lb = byEx[b].reduce((m, e) => (e.date > m ? e.date : m), ""); return la < lb ? 1 : la > lb ? -1 : 0; });
+  const sel = selected && byEx[selected] ? selected : "";
+  const fd = (d) => { const p = d.split("-"); return p[2] + "/" + p[1]; };
+  const chip = (on) => ({ border: `1px solid ${on ? QS.ink : QS.ln}`, background: on ? QS.ink : "#fff", color: on ? "#fff" : QS.ink, borderRadius: 999, padding: "9px 15px", fontSize: 13.5, cursor: "pointer", ...QS_TAP });
+  const tile = { background: "#fff", borderRadius: 20, padding: "14px 16px", boxShadow: `0 1px 0 ${QS.ln}, 0 10px 24px -18px rgba(22,19,15,.3)` };
+  const dlt = (a, b) => (a && b ? Math.round((b - a) / a * 100) : null);
+  const Delta = ({ v }) => (v === null ? <span style={{ color: T.paperDim }}>—</span> : <span style={{ color: v > 0 ? "#2F8A47" : v < 0 ? "#C0392B" : T.paperDim, fontWeight: 600 }}>{v > 0 ? "▲" : v < 0 ? "▼" : "="} {Math.abs(v)}%</span>);
+  let body;
+  if (!names.length) body = <div style={{ fontSize: 13, color: T.paperDim, padding: "6px 4px" }}>Καμία καταχώρηση ακόμα.</div>;
+  else if (!sel) body = (
+    <div style={{ display: "grid", gap: 8 }}>
+      {names.map((n) => { const s = sess(byEx[n]), f = s.find((x) => x.load), l = [...s].reverse().find((x) => x.load), last = s[s.length - 1]; return (
+        <div key={n} role="button" tabIndex={0} onClick={() => onSelect(n)} style={{ ...tile, cursor: "pointer", ...QS_TAP }}>
+          <div style={{ fontWeight: 600, fontSize: 14.5 }}>{n}</div>
+          <div style={{ fontSize: 13, color: T.paperDim, marginTop: 3, display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <span>{s.length} {s.length === 1 ? "συνεδρία" : "συνεδρίες"}</span>
+            {l && <span>Φορτίο <b style={{ color: T.paper }}>{f.load} → {l.load} kg</b> <Delta v={s.length > 1 ? dlt(f.load, l.load) : null} /></span>}
+            <span>Πόνος <b style={{ color: last.pk > 0 ? "#C0392B" : T.paper }}>{last.pk}</b></span>
+          </div>
+        </div>); })}
+    </div>);
+  else {
+    const s = sess(byEx[sel]), f = s.find((x) => x.load), l = [...s].reverse().find((x) => x.load), last = s[s.length - 1];
+    const pts = s.slice(-8), W = 320, H = 150, px = 14, mx = Math.max(1, ...pts.map((p) => p.load || 0)) * 1.1, n = pts.length;
+    const X = (i) => (n === 1 ? W / 2 : px + (i * (W - 2 * px)) / (n - 1)), Y = (v) => 14 + (H - 34) * (1 - v / mx);
+    const lp = pts.map((p, i) => (p.load ? [X(i), Y(p.load)] : null)).filter(Boolean);
+    const line = lp.map((q) => q.join(",")).join(" ");
+    const delta = dlt(f && f.load, l && l.load);
+    body = (
+      <div style={tile}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <b style={{ fontSize: 15 }}>{sel}</b>
+          {s.length > 1 && delta !== null && <span style={{ background: delta >= 0 ? QS.or : QS.ink, color: "#fff", borderRadius: 999, padding: "4px 12px", fontSize: 13, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}%</span>}
+        </div>
+        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 36, letterSpacing: "-0.03em", margin: "6px 0 2px" }}>{f && l ? (s.length > 1 ? `${f.load} → ${l.load}` : l.load) : "—"}<span style={{ fontSize: 16, color: QS.dim, fontWeight: 500 }}> kg</span></div>
+        {lp.length > 0 ? (
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} role="img" aria-label="Φορτίο ανά συνεδρία">
+            <defs><linearGradient id="llg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={QS.or} stopOpacity="0.28" /><stop offset="1" stopColor={QS.or} stopOpacity="0" /></linearGradient></defs>
+            {lp.length > 1 && <polygon fill="url(#llg)" points={`${lp[0][0]},${H - 20} ${line} ${lp[lp.length - 1][0]},${H - 20}`} />}
+            {lp.length > 1 && <polyline fill="none" stroke={QS.or} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" points={line} />}
+            {lp.map((q, i) => <circle key={i} cx={q[0]} cy={q[1]} r={i === lp.length - 1 ? 6 : 4} fill={i === lp.length - 1 ? QS.ink : QS.or} />)}
+            {pts.map((p, i) => <text key={p.d} x={X(i)} y={H - 4} textAnchor={i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"} fontSize="11" fill={QS.dim}>{fd(p.d)}</text>)}
+          </svg>
+        ) : <div style={{ fontSize: 13, color: T.paperDim, padding: 14 }}>Δεν υπάρχει φορτίο σε kg για αυτή την άσκηση.</div>}
+        <div style={{ borderTop: `1px solid ${QS.ln}`, marginTop: 8, paddingTop: 12, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+          <div><b style={{ fontSize: 14.5 }}>Πόνος κατά την άσκηση</b><div style={{ fontSize: 12.5, color: QS.dim }}>{s.length} {s.length === 1 ? "συνεδρία" : "συνεδρίες"} · τελευταία {fd(last.d)}</div></div>
+          <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 22, color: last.pk > 3 ? "#C0392B" : QS.ink }}>{last.pk} / 10</span>
+        </div>
+      </div>);
+  }
+  return (
+    <div className="ll-progress" style={{ marginBottom: 18 }}>
+      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, margin: "0 0 12px" }}>Πρόοδος</div>
+      {names.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        <button type="button" onClick={() => onSelect("")} style={chip(!sel)}>Όλες</button>
+        {names.slice(0, 12).map((n) => <button key={n} type="button" onClick={() => onSelect(sel === n ? "" : n)} style={chip(sel === n)}>{n.length > 26 ? n.slice(0, 25) + "…" : n}</button>)}
+      </div>}
+      {body}
+    </div>
+  );
+}
+/* ---------- Ομαδική συνεδρία ---------- */
+const GS_COLORS = ["#3F8F86", "#D9560B", "#6B5BD2"];
+const qsInitials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+function qsBuildEntries(rows, patient, date, exercises, idSeed) {
+  const emptyF = { activity: "", loadType: "", intensity: 5, resistance: "", resistanceUnit: "kg", sets: "", reps: "", tempo: "", setList: [], setRows: [], setMode: "B", duration: "", heartRateAvg: "", heartRatePercent: "", speed: "", pace: "", incline: "", resistanceLevel: "", rom: "", romType: "Ενεργητικό", strengthGrade: "", strengthForce: "", power: "", oneRM: "", painDuring: 0, pain24h: 0, sessionRPE: 3, notes: "", extra: [], tp: {} };
+  const syncRows = (rws, mode) => {
+    const list = [];
+    rws.forEach((rw) => { if (mode === "U") { ["L", "R"].forEach((sd) => { const c = rw[sd]; if (c && (parseFloat(c.reps) > 0 || parseFloat(c.dur) > 0)) list.push({ reps: String(c.reps || 1), dur: c.dur || "", rest: c.rest || "", load: c.load || "", side: sd }); }); } else { const c = rw.B; if (c && (parseFloat(c.reps) > 0 || parseFloat(c.dur) > 0)) list.push({ reps: String(c.reps || 1), dur: c.dur || "", rest: c.rest || "", load: c.load || "", side: "B" }); } });
+    return { setRows: rws, setMode: mode, setList: list, sets: rws.length ? String(rws.length) : "", reps: list.map((x) => x.reps).join("+") };
+  };
+  return rows.map((r, i) => {
+    const name = r.name.trim(), ex = exercises.find((e) => e.name === name), tissueId = (ex && ex.tissue) || "muscle";
+    const sets = r.detail && r.sd ? r.sd.length : (parseInt(r.sets) || 0), hasRep = r.detail && r.sd ? true : (parseFloat(r.reps) > 0 || parseFloat(r.dur) > 0);
+    const rowsB = r.detail && r.sd ? r.sd.map((x) => ({ B: { reps: String(x.reps || ""), dur: r.dur || "", load: String(x.kg || "") } })) : sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni ? { L: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" }, R: { reps: String(r.reps2 || r.reps || ""), dur: r.dur || "", load: r.load2 || r.load || "" } } : { B: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" } })) : [];
+    let f = { ...emptyF, activity: name, loadType: r.lt || (ex && ex.defaultLoadType) || "Ομόκεντρη", tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B") };
+    if (!rowsB.length) { f.sets = r.sets; f.reps = r.reps; f.resistance = r.load; }
+    if (r.rpe === "") delete f.intensity; else f.intensity = Number(r.rpe);
+    return { id: `${idSeed}${i}`, date, tissue: tissueId, tissues: [tissueId], recordedBy: "Θεραπευτής", v2: true, week: patient ? weekNumber(patient.startDate, date) : null, ...f, extra: [], calc: calcOf(tissueId, f), tp: {} };
+  });
+}
+function GroupSession({ patients, exercises, sessionDate, activeId, onSaveAll, onClose }) {
+  const [ids, setIds] = useState(() => (activeId ? [activeId] : []));
+  const [cards, setCards] = useState({});
+  const [targets, setTargets] = useState(() => (activeId ? [activeId] : []));
+  const [q, setQ] = useState(""), [adding, setAdding] = useState(false), [pickOpen, setPickOpen] = useState(false);
+  const [wide, setWide] = useState(() => (typeof window === "undefined" ? true : window.innerWidth >= 1000));
+  useEffect(() => { const f = () => setWide(window.innerWidth >= 1000); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  const pById = (id) => patients.find((p) => String(p.id) === String(id));
+  const colorOf = (id) => GS_COLORS[Math.max(0, ids.indexOf(id)) % 3];
+  const entsOf = (id) => store.get(`trl_entries_${id}`, []);
+  const addPatient = (id) => { if (ids.includes(id) || ids.length >= 3) return; setIds([...ids, id]); setTargets([...targets, id]); setAdding(false); setQ(""); };
+  const removePatient = (id) => { setIds(ids.filter((x) => x !== id)); setTargets(targets.filter((x) => x !== id)); setCards((c) => { const n = { ...c }; delete n[id]; return n; }); };
+  const toggleTarget = (id) => setTargets(targets.includes(id) ? targets.filter((x) => x !== id) : [...targets, id]);
+  const addEx = (name, ex) => {
+    if (!targets.length) return;
+    setCards((c) => { const n = { ...c }; targets.forEach((id) => { const last = qsLast(entsOf(id), name, sessionDate); n[id] = [...(n[id] || []), { ...qsFromLast(name, last, ex), shareId: targets.length > 1 ? targets.join("+") : "" }]; }); return n; });
+    if (!wide) setPickOpen(false);
+  };
+  const setCard = (id, i, nr) => setCards((c) => ({ ...c, [id]: c[id].map((x, j) => (j === i ? nr : x)) }));
+  const delCard = (id, i) => setCards((c) => ({ ...c, [id]: c[id].filter((_, j) => j !== i) }));
+  const total = ids.reduce((a, id) => a + (cards[id] || []).filter((r) => r.name.trim()).length, 0);
+  const results = q.trim() ? patients.filter((p) => !ids.includes(p.id) && String(p.name || "").toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
+  const chip = { border: `1px solid ${T.panelLine}`, background: "#fff", borderRadius: 999, padding: "10px 16px", fontWeight: 600, fontSize: 14, cursor: "pointer", color: T.gold, ...QS_TAP };
+  const lib = <ExPicker exercises={exercises} onPick={addEx} onClose={wide ? null : () => setPickOpen(false)} />;
+  return (
+    <div className="ll-group" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: "#fff", border: `1px solid ${T.panelLine}`, borderRadius: 20, padding: "10px 14px" }}>
+        <b style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, marginRight: 4 }}>Ομαδική συνεδρία</b>
+        {ids.map((id) => { const p = pById(id), c = colorOf(id); return (
+          <span key={id} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: `2px solid ${c}`, borderRadius: 999, padding: "4px 8px 4px 5px", fontWeight: 600, fontSize: 14 }}>
+            <span style={{ width: 28, height: 28, borderRadius: "50%", background: c, color: "#fff", display: "grid", placeItems: "center", fontSize: 12 }}>{qsInitials(p && p.name)}</span>{p ? p.name : id}
+            <button type="button" aria-label="Αφαίρεση ασθενούς" onClick={() => removePatient(id)} style={{ border: "none", background: "none", fontSize: 18, color: T.paperDim, cursor: "pointer", padding: "0 4px", ...QS_TAP }}>×</button>
+          </span>); })}
+        {ids.length < 3 && (adding ? (
+          <span style={{ position: "relative" }}>
+            <input autoFocus aria-label="Αναζήτηση ασθενούς" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Γράψε όνομα…" style={{ ...inputStyle, width: 190, padding: "9px 12px" }} />
+            {results.length > 0 && <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, background: "#fff", border: `1px solid ${T.panelLine}`, borderRadius: 14, boxShadow: "0 8px 24px rgba(0,0,0,.12)", zIndex: 20, minWidth: 220, overflow: "hidden" }}>
+              {results.map((p) => <div key={p.id} role="button" tabIndex={0} onClick={() => addPatient(p.id)} style={{ padding: "12px 14px", cursor: "pointer", fontSize: 14, borderBottom: "1px solid #EEF1F0", ...QS_TAP }}>{p.name}</div>)}
+            </div>}
+          </span>
+        ) : <button type="button" onClick={() => setAdding(true)} style={{ ...chip, borderStyle: "dashed" }}>+ Ασθενής</button>)}
+        <span style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+          <button type="button" onClick={onClose} style={{ ...chip, color: T.paperDim }}>Κλείσιμο</button>
+          <button type="button" disabled={!total} onClick={() => onSaveAll(ids.map((id) => ({ id, rows: (cards[id] || []).filter((r) => r.name.trim()) })).filter((x) => x.rows.length))} style={{ background: total ? "#D9560B" : "#E5B7A0", color: "#fff", border: "none", borderRadius: 999, padding: "13px 24px", fontSize: 15, fontWeight: 700, cursor: total ? "pointer" : "default", ...QS_TAP }}>Καταχώρηση όλων{total ? ` (${total})` : ""}</button>
+        </span>
+      </div>
+      {!ids.length && <div style={{ background: "#fff", border: `1px dashed ${T.panelLine}`, borderRadius: 20, padding: 24, color: T.paperDim, fontSize: 14 }}>Πάτα «+ Ασθενής» και γράψε το όνομα για να προσθέσεις 2 ή 3 ασθενείς που γυμνάζονται ταυτόχρονα.</div>}
+      {ids.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: wide ? "minmax(300px, 360px) minmax(0, 1fr)" : "1fr", gap: 12, alignItems: "start" }}>
+          {wide && <div style={{ background: "#fff", border: `1px solid ${T.panelLine}`, borderRadius: 20, padding: 12, height: "calc(100vh - 230px)", minHeight: 420, display: "flex", flexDirection: "column" }}>
+            <div style={{ flex: 1, minHeight: 0 }}>{lib}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 10, borderTop: `1px solid ${T.panelLine}`, marginTop: 8, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 13, color: T.paperDim }}>Προσθήκη σε:</span>
+              {ids.map((id) => { const on = targets.includes(id), c = colorOf(id), p = pById(id); return <button key={id} type="button" aria-pressed={on} aria-label={`Προσθήκη στον ${p ? p.name : id}`} onClick={() => toggleTarget(id)} style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: c, color: "#fff", fontWeight: 600, fontSize: 13, opacity: on ? 1 : 0.3, outline: on ? `3px solid ${c}33` : "none", cursor: "pointer", ...QS_TAP }}>{qsInitials(p && p.name)}</button>; })}
+            </div>
+          </div>}
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${ids.length}, minmax(0, 1fr))`, gap: 10, alignItems: "start", ...(wide ? {} : { gridTemplateColumns: "1fr" }) }}>
+            {ids.map((id) => { const p = pById(id), c = colorOf(id), list = cards[id] || []; return (
+              <div key={id} style={{ background: "#fff", border: `1px solid ${T.panelLine}`, borderTop: `4px solid ${c}`, borderRadius: 20, padding: 10, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, fontWeight: 600, fontSize: 15 }}>
+                  <span style={{ width: 28, height: 28, borderRadius: "50%", background: c, color: "#fff", display: "grid", placeItems: "center", fontSize: 12 }}>{qsInitials(p && p.name)}</span>{p ? p.name : id}
+                  {!wide && <button type="button" onClick={() => { setTargets([id]); setPickOpen(true); }} style={{ ...chip, marginLeft: "auto", padding: "8px 14px" }}>+ Άσκηση</button>}
+                </div>
+                {!list.length && <div style={{ fontSize: 12.5, color: T.paperDim, padding: "8px 2px" }}>{wide ? "Διάλεξε άσκηση από τη βιβλιοθήκη (αριστερά)." : "Πάτα «+ Άσκηση»."}</div>}
+                {list.map((r, i) => <ExCard key={i} compact={wide && ids.length > 1} equip={(exercises.find((e) => e.name === r.name) || {}).equip} row={r} last={qsLast(entsOf(id), r.name, sessionDate)} loadTypes={["Ομόκεντρη", "Έκκεντρη", "Ισομετρική", "Μεικτή"]} tag={r.shareId && r.shareId.indexOf("+") > 0 ? <span style={{ marginLeft: 6, fontSize: 11, background: "#E9F3F1", color: T.gold, borderRadius: 999, padding: "1px 8px", fontWeight: 500 }}>κοινή</span> : null} onChange={(nr) => setCard(id, i, nr)} onRemove={() => delCard(id, i)} />)}
+              </div>); })}
+          </div>
+        </div>
+      )}
+      {!wide && pickOpen && <div style={{ position: "fixed", inset: 0, background: "rgba(10,20,18,.45)", zIndex: 60, display: "flex", alignItems: "flex-end" }} onClick={() => setPickOpen(false)}><div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", width: "100%", height: "78vh", borderRadius: "22px 22px 0 0", padding: 14 }}>{lib}</div></div>}
+    </div>
+  );
+}
+
+/* ===== Progress dashboard: week rhythm + 1/2/3/6 month ===== */
+const pdParse = (d) => { const p = String(d).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
+const pdFmt = (x) => x.toISOString().slice(0, 10);
+const pdAdd = (d, n) => { const x = pdParse(d); x.setUTCDate(x.getUTCDate() + n); return pdFmt(x); };
+const pdMon = (d) => pdAdd(d, -((pdParse(d).getUTCDay() + 6) % 7));
+const pdShort = (d) => { const p = d.split("-"); return p[2] + "/" + p[1]; };
+const PD_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+function pdSets(e) { const sl = e.setList || []; return sl.length || parseInt(e.sets) || 0; }
+function pdVol(e) { const sl = e.setList || []; if (sl.length) return sl.reduce((a, x) => a + qsNum(x.load) * qsNum(x.reps), 0); return (parseFloat(e.sets) || 0) * qsNum(String(e.reps || "").split("+")[0]) * qsNum(e.resistance); }
+function pdTop(e) { const sl = e.setList || []; if (sl.length) return Math.max(0, ...sl.map((x) => qsNum(x.load))); return qsNum(e.resistance); }
+function pdAgg(list) {
+  const days = new Set(list.map((e) => e.date)), rp = list.map((e) => Number(e.intensity)).filter((x) => x > 0), pn = list.map((e) => Number(e.painDuring)).filter((x) => !isNaN(x));
+  return { sessions: days.size, sets: list.reduce((a, e) => a + pdSets(e), 0), vol: Math.round(list.reduce((a, e) => a + pdVol(e), 0)), rpe: rp.length ? rp.reduce((a, b) => a + b, 0) / rp.length : null, pain: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : null };
+}
+const pdN = (v) => Math.round(v).toLocaleString("en-US");
+const pdDelta = (a, b, unit) => { if (a == null || b == null || b === 0) return null; const p = Math.round(((a - b) / b) * 100); return p; };
+function ExTable({ list, title, sub }) {
+  const th = { fontWeight: 500, color: QS.dim, textAlign: "left", fontSize: 12, padding: "0 6px 6px" }, td = { padding: "9px 6px", borderTop: `1px solid ${QS.ln}`, fontSize: 13.5 };
+  const per = {}; list.forEach((e) => { const k = e.activity; (per[k] = per[k] || []).push(e); });
+  const rows = Object.keys(per).map((k) => { const es = per[k], ag = pdAgg(es), top = Math.max(0, ...es.map(pdTop)); return { k, sets: ag.sets, reps: es.map((e) => String((e.setList && e.setList[0] && e.setList[0].reps) || e.reps || "–")).join(", "), top, rpe: ag.rpe, pain: ag.pain }; });
+  return (
+    <div style={{ background: "#fff", borderRadius: 24, padding: "14px 18px", boxShadow: `0 1px 0 ${QS.ln}`, marginTop: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}><b style={{ fontSize: 16 }}>{title}</b><span style={{ fontSize: 12.5, color: QS.dim }}>{sub}</span></div>
+      {!rows.length ? <div style={{ fontSize: 13, color: QS.dim, padding: "10px 0" }}>No exercises logged.</div> : (
+        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={th}>Exercise</th><th style={{ ...th, textAlign: "right" }}>Sets</th><th style={{ ...th, textAlign: "right" }}>Top load</th><th style={{ ...th, textAlign: "right" }}>RPE</th><th style={{ ...th, textAlign: "right" }}>Pain</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.k}><td style={{ ...td, fontWeight: 600 }}>{r.k}</td><td style={{ ...td, textAlign: "right" }}>{r.sets}</td><td style={{ ...td, textAlign: "right" }}>{r.top ? r.top + " kg" : "BW"}</td><td style={{ ...td, textAlign: "right" }}>{r.rpe ? r.rpe.toFixed(1) : "–"}</td><td style={{ ...td, textAlign: "right", color: r.pain > 3 ? "#C0392B" : QS.ink }}>{r.pain == null ? "–" : r.pain.toFixed(1)}</td></tr>)}</tbody></table>)}
+    </div>
+  );
+}
+function ExFigure({ entries, from, to, title }) {
+  const inR = entries.filter((e) => e.date >= from && e.date <= to);
+  const names = Array.from(new Set(inR.map((e) => e.activity)));
+  const cnt = (n) => new Set(inR.filter((e) => e.activity === n).map((e) => e.date)).size;
+  names.sort((a, b) => cnt(b) - cnt(a));
+  const [ex, setEx] = useState("");
+  const [show, setShow] = useState({ load: true, vol: false, rpe: true, pain: true });
+  const [selD, setSelD] = useState("");
+  const cur = names.includes(ex) ? ex : names[0] || "";
+  const card = { background: "#fff", borderRadius: 24, padding: "16px 20px", boxShadow: `0 1px 0 ${QS.ln}`, marginTop: 12 };
+  if (!names.length) return null;
+  const g = {}; inR.filter((e) => e.activity === cur).forEach((e) => { (g[e.date] = g[e.date] || []).push(e); });
+  const S = Object.keys(g).sort().map((d) => { const l = g[d], a = pdAgg(l), e0 = l[0], sl = e0.setList || []; return { d, l, load: Math.max(0, ...l.map(pdTop)), vol: a.vol, sets: a.sets, reps: String((sl[0] && sl[0].reps) || e0.reps || "–"), rpe: a.rpe, pain: a.pain }; });
+  const t0 = pdParse(from).getTime(), t1 = pdParse(to).getTime(), W = 1100, H = 300, pl = 56, pr = 56, pt = 22, pb = 46;
+  const X = (d) => pl + ((pdParse(d).getTime() - t0) / Math.max(1, t1 - t0)) * (W - pl - pr);
+  const mxL = Math.max(1, ...S.map((s) => s.load)) * 1.15, mxV = Math.max(1, ...S.map((s) => s.vol));
+  const YL = (v) => pt + (H - pt - pb) * (1 - v / mxL), YR = (v) => pt + (H - pt - pb) * (1 - v / 10), YV = (v) => pt + (H - pt - pb) * (1 - (v / mxV) * 0.55);
+  const hasLoad = S.some((s) => s.load > 0), bwOnly = !hasLoad;
+  const line = (key, Y, col, w, dash) => { const p = S.filter((s) => s[key] != null && (key !== "load" || s.load > 0)).map((s) => [X(s.d), Y(s[key])]); return <g>{p.length > 1 && <polyline fill="none" stroke={col} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" strokeLinejoin="round" points={p.map((q) => q.join(",")).join(" ")} />}{p.map((q, i) => <circle key={i} cx={q[0]} cy={q[1]} r={S.length > 16 ? 3 : 5.5} fill={S.length > 16 ? col : "#fff"} stroke={col} strokeWidth={S.length > 16 ? 1 : 3} />)}</g>; };
+  const chip = (k, label, col) => <button key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} style={{ border: `1.5px solid ${show[k] ? col : QS.ln}`, background: show[k] ? "#fff" : QS.bg, color: show[k] ? QS.ink : QS.dim, borderRadius: 999, padding: "8px 14px", fontSize: 13.5, fontWeight: 600, cursor: "pointer", ...QS_TAP }}><i style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: show[k] ? col : QS.ln, marginRight: 7 }} />{label}</button>;
+  const sel = S.find((s) => s.d === selD);
+  const ticks = [from, pdAdd(from, Math.round((t1 - t0) / 86400000 / 2)), to];
+  const th = { fontWeight: 500, color: QS.dim, textAlign: "right", fontSize: 12, padding: "6px 8px" }, td = { padding: "8px 8px", textAlign: "right", fontSize: 13.5, borderTop: `1px solid ${QS.ln}` };
+  return (
+    <div style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}><b style={{ fontSize: 16 }}>Exercise figure</b><span style={{ fontSize: 12.5, color: QS.dim }}>{title} · tap a session for its details</span></div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" }}>
+        {names.slice(0, 14).map((n) => <button key={n} type="button" onClick={() => { setEx(n); setSelD(""); }} style={{ border: `1px solid ${cur === n ? QS.ink : QS.ln}`, background: cur === n ? QS.ink : "#fff", color: cur === n ? "#fff" : QS.ink, borderRadius: 999, padding: "9px 15px", fontSize: 13.5, cursor: "pointer", ...QS_TAP }}>{n.length > 30 ? n.slice(0, 29) + "…" : n}</button>)}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>{chip("load", "Load (kg)", QS.or)}{chip("vol", "Volume (kg)", "#B9B3A8")}{chip("rpe", "Effort (RPE)", QS.ink)}{chip("pain", "Pain", "#C0392B")}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${cur} over time`}>
+        {[0, 0.25, 0.5, 0.75, 1].map((t) => <line key={t} x1={pl} x2={W - pr} y1={pt + (H - pt - pb) * t} y2={pt + (H - pt - pb) * t} stroke="#EDEAE4" />)}
+        {!bwOnly && show.load && [0, 0.5, 1].map((t) => <text key={t} x={pl - 8} y={pt + (H - pt - pb) * (1 - t) + 4} textAnchor="end" fontSize="11.5" fill={QS.or} fontWeight="700">{Math.round(mxL * t)}</text>)}
+        {(show.rpe || show.pain) && [0, 5, 10].map((v) => <text key={v} x={W - pr + 8} y={YR(v) + 4} fontSize="11.5" fill={QS.dim} fontWeight="700">{v}</text>)}
+        <text x={pl - 8} y={12} textAnchor="end" fontSize="11" fill={QS.dim}>{!bwOnly && show.load ? "kg" : ""}</text><text x={W - pr + 8} y={12} fontSize="11" fill={QS.dim}>{show.rpe || show.pain ? "0–10" : ""}</text>
+        {show.vol && S.map((s) => <rect key={s.d} x={X(s.d) - 14} y={YV(s.vol)} width="28" height={H - pb - YV(s.vol)} rx="8" fill="#ECE9E3" />)}
+        {selD && <line x1={X(selD)} x2={X(selD)} y1={pt} y2={H - pb} stroke={QS.ink} strokeWidth="1.5" strokeDasharray="4 4" />}
+        {show.pain && line("pain", YR, "#C0392B", 2.5, "")}
+        {show.rpe && line("rpe", YR, QS.ink, 3, "1 7")}
+        {show.load && !bwOnly && line("load", YL, QS.or, 4, "")}
+        {S.length <= 14 && S.map((s) => <text key={s.d} x={X(s.d)} y={H - 26} textAnchor="middle" fontSize="11.5" fill={QS.dim}>{s.sets}×{s.reps}</text>)}
+        {ticks.map((d, i) => <text key={i} x={X(d)} y={H - 6} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"} fontSize="12" fill={QS.dim}>{pdShort(d)}</text>)}
+        {S.map((s) => { const w = Math.max(26, (W - pl - pr) / Math.max(S.length, 1)); return <rect key={"h" + s.d} role="button" aria-label={`Session ${s.d}`} x={X(s.d) - w / 2} y={pt} width={w} height={H - pt - pb} fill="transparent" style={{ cursor: "pointer" }} onClick={() => setSelD(selD === s.d ? "" : s.d)} />; })}
+      </svg>
+      <div style={{ fontSize: 12, color: QS.dim, marginTop: 2 }}>{bwOnly ? "Bodyweight exercise: no kg to plot. " : ""}Numbers under the chart are sets × reps for each session.</div>
+      {sel && <div style={{ background: QS.bg, borderRadius: 18, padding: "10px 14px", marginTop: 10 }}>
+        <b style={{ fontSize: 14.5 }}>{cur} · {pdShort(sel.d)}</b><span style={{ fontSize: 13, color: QS.dim }}> · effort {sel.rpe ? sel.rpe.toFixed(1) : "–"} · pain {sel.pain == null ? "–" : sel.pain.toFixed(1)}</span>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{(sel.l[0].setList && sel.l[0].setList.length ? sel.l[0].setList : [{ reps: sel.l[0].reps, load: sel.l[0].resistance }]).map((x, i) => <span key={i} style={{ background: "#fff", borderRadius: 12, padding: "6px 12px", fontSize: 13.5 }}><b>Set {i + 1}</b> · {x.load ? x.load + " kg" : "BW"} × {x.reps || "–"}</span>)}</div>
+        {sel.l[0].notes && <div style={{ fontSize: 13, color: QS.dim, marginTop: 8 }}>Note: {sel.l[0].notes}</div>}
+      </div>}
+      <div style={{ maxHeight: 230, overflowY: "auto", marginTop: 10 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={{ ...th, textAlign: "left" }}>Date</th><th style={th}>Sets × reps</th><th style={th}>Load</th><th style={th}>Volume</th><th style={th}>Effort</th><th style={th}>Pain</th></tr></thead>
+          <tbody>{[...S].reverse().map((s) => <tr key={s.d} onClick={() => setSelD(selD === s.d ? "" : s.d)} style={{ cursor: "pointer", background: selD === s.d ? QS.or2 : "transparent" }}><td style={{ ...td, textAlign: "left", fontWeight: 600 }}>{pdShort(s.d)}</td><td style={td}>{s.sets} × {s.reps}</td><td style={td}>{s.load ? s.load + " kg" : "BW"}</td><td style={td}>{pdN(s.vol)}</td><td style={td}>{s.rpe ? s.rpe.toFixed(1) : "–"}</td><td style={{ ...td, color: s.pain > 3 ? "#C0392B" : QS.ink }}>{s.pain == null ? "–" : s.pain.toFixed(1)}</td></tr>)}</tbody></table>
+      </div>
+    </div>
+  );
+}
+
+function ProgressDash({ entries, endDate }) {
+  const [range, setRange] = useState("1");
+  const [off, setOff] = useState(0);
+  const [selDay, setSelDay] = useState("");
+  const [selWeek, setSelWeek] = useState("");
+  const [selEx, setSelEx] = useState("");
+  const all = (entries || []).filter((e) => e.activity && e.tissue !== "cardio");
+  const today = endDate || pdFmt(new Date());
+  const card = { background: "#fff", borderRadius: 24, padding: "16px 20px", boxShadow: `0 1px 0 ${QS.ln}`, marginTop: 12 };
+  const seg = (on) => ({ border: "none", cursor: "pointer", borderRadius: 999, padding: "9px 16px", fontSize: 14, fontWeight: 600, background: on ? QS.ink : "transparent", color: on ? "#fff" : QS.dim, ...QS_TAP });
+  const head = (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+      <div style={{ display: "inline-flex", background: "#fff", borderRadius: 999, padding: 3, boxShadow: `0 1px 0 ${QS.ln}` }}>
+        {[["w", "Week"], ["1", "1 month"], ["2", "2 months"], ["3", "3 months"], ["6", "6 months"]].map(([k, l]) => <button key={k} type="button" onClick={() => { setRange(k); setSelDay(""); setSelWeek(""); setSelEx(""); }} style={seg(range === k)}>{l}</button>)}
+      </div>
+      {range === "w" && <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
+        <button type="button" aria-label="Previous week" onClick={() => { setOff(off - 1); setSelDay(""); }} style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: "#fff", cursor: "pointer", fontSize: 18, ...QS_TAP }}>‹</button>
+        <span style={{ minWidth: 120, textAlign: "center" }}>{pdShort(pdAdd(pdMon(today), off * 7))} – {pdShort(pdAdd(pdMon(today), off * 7 + 6))}</span>
+        <button type="button" aria-label="Next week" onClick={() => { setOff(Math.min(0, off + 1)); setSelDay(""); }} style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: "#fff", cursor: "pointer", fontSize: 18, ...QS_TAP }}>›</button>
+      </div>}
+    </div>
+  );
+  if (!all.length) return <div>{head}<div style={{ ...card, color: QS.dim, fontSize: 14 }}>No load logged yet. Save a session in the Log tab and the charts appear here.</div></div>;
+  /* ---------- WEEK ---------- */
+  if (range === "w") {
+    const mon = pdAdd(pdMon(today), off * 7), prevMon = pdAdd(mon, -7);
+    const dayList = (m) => Array.from({ length: 7 }, (_, i) => { const d = pdAdd(m, i); const l = all.filter((e) => e.date === d); return { d, l, a: pdAgg(l) }; });
+    const cur = dayList(mon), prv = dayList(prevMon);
+    const mx = Math.max(1, ...cur.map((x) => x.a.vol), ...prv.map((x) => x.a.vol)) * 1.15, W = 1100, H = 240, bw = 62, gap = 150;
+    const Y = (v) => 20 + (H - 60) * (1 - v / mx), yr = (v) => 20 + (H - 60) * (1 - v / 10);
+    const weekTot = pdAgg(all.filter((e) => e.date >= mon && e.date <= pdAdd(mon, 6)));
+    const sel = selDay && cur.find((x) => x.d === selDay);
+    const pts = cur.map((x, i) => (x.a.rpe ? [60 + i * gap + bw / 2, yr(x.a.rpe), x.a.rpe] : null)).filter(Boolean);
+    const weeks6 = Array.from({ length: 6 }, (_, i) => { const m = pdAdd(mon, -7 * (5 - i)); return { m, a: pdAgg(all.filter((e) => e.date >= m && e.date <= pdAdd(m, 6))) }; });
+    const mx6 = Math.max(1, ...weeks6.map((w) => w.a.vol));
+    return (
+      <div>{head}
+        <div style={card}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><b style={{ fontSize: 16 }}>Daily load</b><span style={{ fontSize: 12.5, color: QS.dim }}>{weekTot.sessions} sessions · {pdN(weekTot.vol)} kg · tap a day to see its exercises</span></div>
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Daily load">
+            {[0, 0.5, 1].map((t) => <line key={t} x1="40" x2={W - 10} y1={20 + (H - 60) * t} y2={20 + (H - 60) * t} stroke="#EDEAE4" />)}
+            <text x="2" y="24" fontSize="11" fill={QS.dim}>{pdN(mx)} kg</text>
+            {cur.map((x, i) => { const px = 60 + i * gap, p = prv[i], on = selDay === x.d; return (
+              <g key={x.d} onClick={() => setSelDay(on ? "" : x.d)} style={{ cursor: "pointer" }} role="button" aria-label={`${PD_DAYS[i]} ${x.d}`}>
+                <rect x={px - 40} y={14} width={bw + 80} height={H - 20} fill="transparent" />
+                {p.a.vol > 0 && <rect x={px - 12} y={Y(p.a.vol)} width={bw + 24} height={H - 40 - Y(p.a.vol)} rx="14" fill="#ECE9E3" />}
+                {x.a.vol > 0 && <rect x={px} y={Y(x.a.vol)} width={bw} height={H - 40 - Y(x.a.vol)} rx="14" fill={on ? QS.ink : x.a.rpe >= 7 ? QS.or : QS.or2} />}
+                {x.a.vol > 0 && <text x={px + bw / 2} y={Y(x.a.vol) - 6} textAnchor="middle" fontSize="13" fontWeight="700" fill={QS.ink}>{pdN(x.a.vol)}</text>}
+                <text x={px + bw / 2} y={H - 14} textAnchor="middle" fontSize="13" fill={on ? QS.ink : QS.dim} fontWeight={on ? 700 : 400}>{PD_DAYS[i]} {pdShort(x.d).split("/")[0]}</text>
+              </g>); })}
+            {pts.length > 1 && <polyline fill="none" stroke={QS.or} strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" points={pts.map((p) => p[0] + "," + p[1]).join(" ")} />}
+            {pts.map((p, i) => <g key={i}><circle cx={p[0]} cy={p[1]} r="7" fill="#fff" stroke={QS.or} strokeWidth="3" /><text x={p[0] + 12} y={p[1] - 8} fontSize="12" fontWeight="700" fill={QS.or}>{p[2].toFixed(1)}</text></g>)}
+          </svg>
+          <div style={{ display: "flex", gap: 16, fontSize: 12, color: QS.dim, flexWrap: "wrap" }}><span><i style={{ display: "inline-block", width: 11, height: 11, borderRadius: 4, background: QS.ink, marginRight: 5 }} />This week</span><span><i style={{ display: "inline-block", width: 11, height: 11, borderRadius: 4, background: "#ECE9E3", marginRight: 5 }} />Previous week</span><span><i style={{ display: "inline-block", width: 11, height: 11, borderRadius: "50%", background: QS.or, marginRight: 5 }} />Average effort (RPE)</span></div>
+        </div>
+        <ExFigure entries={all} from={pdAdd(mon, -49)} to={pdAdd(mon, 6)} title="last 8 weeks" />
+        {sel ? <ExTable list={sel.l} title={`${PD_DAYS[cur.indexOf(sel)]} ${pdShort(sel.d)}`} sub={`${pdN(sel.a.vol)} kg · ${sel.l.length} exercise entries`} /> : <div style={{ ...card, color: QS.dim, fontSize: 13.5 }}>Tap a day in the chart to see the exercises, loads, effort and pain for that day.</div>}
+        <div style={card}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><b style={{ fontSize: 16 }}>Last 6 weeks</b><span style={{ fontSize: 12.5, color: QS.dim }}>weekly total (kg)</span></div>
+          <div style={{ display: "flex", gap: 10, alignItems: "flex-end", height: 130, marginTop: 8 }}>
+            {weeks6.map((w, i) => <div key={w.m} style={{ flex: 1, textAlign: "center" }}><div style={{ fontSize: 12, fontWeight: 700 }}>{w.a.vol ? (w.a.vol / 1000).toFixed(1) + "k" : ""}</div><div style={{ height: Math.max(4, (w.a.vol / mx6) * 86), borderRadius: 10, background: i === 5 ? QS.ink : "#ECE9E3", margin: "3px 6px" }} /><div style={{ fontSize: 11.5, color: QS.dim }}>{pdShort(w.m)}</div></div>)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  /* ---------- MONTHS ---------- */
+  const months = Number(range), span = months === 1 ? 30 : months === 2 ? 61 : months === 3 ? 91 : 182;
+  const to = today, from = pdAdd(to, -(span - 1)), pTo = pdAdd(from, -1), pFrom = pdAdd(pTo, -(span - 1));
+  const inR = all.filter((e) => e.date >= from && e.date <= to), inP = all.filter((e) => e.date >= pFrom && e.date <= pTo);
+  const A = pdAgg(inR), B = pdAgg(inP);
+  const dl = (a, b) => pdDelta(a, b);
+  const Chip = ({ v, inv }) => v == null ? <span style={{ fontSize: 12, color: QS.dim }}>no previous period</span> : <span style={{ display: "inline-block", marginTop: 5, borderRadius: 999, padding: "2px 9px", fontSize: 12, fontWeight: 700, background: (inv ? v <= 0 : v >= 0) ? QS.or2 : "#ECE9E3", color: (inv ? v <= 0 : v >= 0) ? QS.or : QS.ink }}>{v >= 0 ? "▲" : "▼"} {Math.abs(v)}% vs previous {months === 1 ? "month" : months + " months"}</span>;
+  const kp = (l, v, ch, hot) => <div style={{ background: hot ? QS.ink : "#fff", color: hot ? "#fff" : QS.ink, borderRadius: 22, padding: "14px 16px", boxShadow: hot ? "none" : `0 1px 0 ${QS.ln}` }}><div style={{ fontSize: 12.5, opacity: 0.65 }}>{l}</div><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 30, letterSpacing: "-0.03em", color: hot ? QS.or : QS.ink, lineHeight: 1.1 }}>{v}</div>{ch}</div>;
+  const wk = []; for (let m = pdMon(from); m <= to; m = pdAdd(m, 7)) wk.push({ m, l: all.filter((e) => e.date >= m && e.date <= pdAdd(m, 6) && e.date >= from && e.date <= to) });
+  const wa = wk.map((w) => ({ ...w, a: pdAgg(w.l) })), mxv = Math.max(1, ...wa.map((w) => w.a.vol)) * 1.15, W = 1100, H = 230, n = wa.length, step = (W - 60) / Math.max(n, 1), bw = Math.min(70, step * 0.62);
+  const Yv = (v) => 20 + (H - 60) * (1 - v / mxv), yr = (v) => 20 + (H - 60) * (1 - v / 10);
+  const rp = wa.map((w, i) => (w.a.rpe ? [50 + i * step + step / 2, yr(w.a.rpe)] : null)).filter(Boolean);
+  const exMap = {}; inR.forEach((e) => { (exMap[e.activity] = exMap[e.activity] || []).push(e); });
+  const exs = Object.keys(exMap).map((k) => {
+    const days = {}; exMap[k].forEach((e) => { days[e.date] = Math.max(days[e.date] || 0, pdTop(e)); });
+    const ds = Object.keys(days).sort(), loads = ds.map((d) => days[d]), ag = pdAgg(exMap[k]);
+    return { k, n: ds.length, loads, first: loads[0], last: loads[loads.length - 1], pct: loads[0] > 0 ? Math.round(((loads[loads.length - 1] - loads[0]) / loads[0]) * 100) : null, rpe: ag.rpe, es: exMap[k] };
+  }).sort((a, b) => b.n - a.n);
+  const spark = (v) => { if (v.length < 2) return null; const mn = Math.min(...v), mxx = Math.max(...v), r = mxx - mn || 1; const pts = v.map((x, i) => `${4 + (i * 112) / (v.length - 1)},${28 - ((x - mn) / r) * 22}`); return <svg viewBox="0 0 120 34" width="120" height="34"><polyline points={pts.join(" ")} fill="none" stroke={QS.or} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx={pts[pts.length - 1].split(",")[0]} cy={pts[pts.length - 1].split(",")[1]} r="4.5" fill={QS.ink} /></svg>; };
+  const improved = exs.filter((x) => x.pct > 0).length;
+  const selList = selWeek ? (wa.find((w) => w.m === selWeek) || { l: [] }).l : null;
+  return (
+    <div>{head}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginTop: 12 }}>
+        {kp("Sessions", A.sessions, <Chip v={dl(A.sessions, B.sessions)} />)}
+        {kp("Total volume", pdN(A.vol) + " kg", <Chip v={dl(A.vol, B.vol)} />, true)}
+        {kp("Average effort (RPE)", A.rpe ? A.rpe.toFixed(1) : "–", <Chip v={A.rpe && B.rpe ? dl(A.rpe, B.rpe) : null} />)}
+        {kp("Pain during exercise", A.pain == null ? "–" : A.pain.toFixed(1) + " /10", <Chip inv v={A.pain != null && B.pain ? dl(A.pain, B.pain) : null} />)}
+      </div>
+      <ExFigure entries={all} from={from} to={to} title={`${pdShort(from)} – ${pdShort(to)}`} />
+      <div style={card}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><b style={{ fontSize: 16 }}>Volume per week</b><span style={{ fontSize: 12.5, color: QS.dim }}>{pdShort(from)} – {pdShort(to)} · tap a week for its exercises</span></div>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Weekly volume">
+          {[0, 0.5, 1].map((t) => <line key={t} x1="40" x2={W - 10} y1={20 + (H - 60) * t} y2={20 + (H - 60) * t} stroke="#EDEAE4" />)}
+          <text x="2" y="24" fontSize="11" fill={QS.dim}>{pdN(mxv)} kg</text>
+          {wa.map((w, i) => { const px = 50 + i * step + (step - bw) / 2, on = selWeek === w.m; return (
+            <g key={w.m} onClick={() => setSelWeek(on ? "" : w.m)} style={{ cursor: "pointer" }} role="button" aria-label={`Week ${w.m}`}>
+              <rect x={50 + i * step} y="14" width={step} height={H - 20} fill="transparent" />
+              {w.a.vol > 0 && <rect x={px} y={Yv(w.a.vol)} width={bw} height={H - 40 - Yv(w.a.vol)} rx="12" fill={on ? QS.ink : w.a.rpe >= 7 ? QS.or : QS.or2} />}
+              {w.a.vol > 0 && n <= 14 && <text x={px + bw / 2} y={Yv(w.a.vol) - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill={QS.ink}>{(w.a.vol / 1000).toFixed(1)}k</text>}
+              {(n <= 14 || i % 2 === 0) && <text x={px + bw / 2} y={H - 14} textAnchor="middle" fontSize="11.5" fill={QS.dim}>{pdShort(w.m)}</text>}
+            </g>); })}
+          {rp.length > 1 && <polyline fill="none" stroke={QS.or} strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" points={rp.map((p) => p.join(",")).join(" ")} />}
+          {rp.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="5" fill="#fff" stroke={QS.or} strokeWidth="3" />)}
+        </svg>
+        <div style={{ display: "flex", gap: 16, fontSize: 12, color: QS.dim, flexWrap: "wrap" }}><span><i style={{ display: "inline-block", width: 11, height: 11, borderRadius: 4, background: QS.or, marginRight: 5 }} />Hard week (RPE 7+)</span><span><i style={{ display: "inline-block", width: 11, height: 11, borderRadius: 4, background: QS.or2, marginRight: 5 }} />Lighter week</span><span><i style={{ display: "inline-block", width: 11, height: 11, borderRadius: "50%", background: QS.or, marginRight: 5 }} />Average effort (RPE)</span></div>
+      </div>
+      {selList && <ExTable list={selList} title={`Week of ${pdShort(selWeek)}`} sub={`${selList.length} exercise entries`} />}
+      <div style={card}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}><b style={{ fontSize: 16 }}>Exercise progress</b><span style={{ fontSize: 12.5, color: QS.dim }}>first → last session in range · tap for sessions</span></div>
+        {!exs.length && <div style={{ fontSize: 13.5, color: QS.dim, padding: "8px 0" }}>No sessions in this period.</div>}
+        {exs.map((x) => { const open = selEx === x.k; return (
+          <div key={x.k} style={{ borderTop: `1px solid ${QS.ln}` }}>
+            <div role="button" tabIndex={0} onClick={() => setSelEx(open ? "" : x.k)} style={{ display: "grid", gridTemplateColumns: "1fr 140px 120px 84px", gap: 10, alignItems: "center", padding: "10px 0", cursor: "pointer", ...QS_TAP }}>
+              <div><b style={{ fontSize: 14.5 }}>{x.k}</b><div style={{ fontSize: 12, color: QS.dim }}>{x.n} {x.n === 1 ? "session" : "sessions"}{x.rpe ? ` · RPE ${x.rpe.toFixed(1)}` : ""}</div></div>
+              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>{x.first ? (x.n > 1 ? `${x.first} → ${x.last}` : x.last) : "BW"}{x.first ? <span style={{ fontSize: 12, color: QS.dim, fontWeight: 500 }}> kg</span> : null}</div>
+              <div>{spark(x.loads)}</div>
+              <div style={{ textAlign: "center", borderRadius: 999, padding: "4px 0", fontSize: 12.5, fontWeight: 700, background: x.pct > 0 ? QS.or : "#ECE9E3", color: x.pct > 0 ? "#fff" : QS.ink }}>{x.pct == null || x.n < 2 ? "–" : x.pct > 0 ? `▲ ${x.pct}%` : x.pct < 0 ? `▼ ${Math.abs(x.pct)}%` : "= 0%"}</div>
+            </div>
+            {open && <div style={{ background: QS.bg, borderRadius: 16, padding: "6px 12px 10px", marginBottom: 10 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Date", "Sets × reps", "Load", "RPE", "Pain"].map((h, i) => <th key={h} style={{ fontWeight: 500, color: QS.dim, textAlign: i ? "right" : "left", fontSize: 12, padding: "6px 4px" }}>{h}</th>)}</tr></thead>
+                <tbody>{[...x.es].sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => <tr key={e.id} style={{ borderTop: `1px solid ${QS.ln}` }}><td style={{ padding: "7px 4px" }}>{pdShort(e.date)}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{pdSets(e)} × {(e.setList && e.setList[0] && e.setList[0].reps) || e.reps || "–"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{pdTop(e) ? pdTop(e) + " kg" : "BW"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{e.intensity ?? "–"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{e.painDuring ?? "–"}</td></tr>)}</tbody></table></div>}
+          </div>); })}
+        {exs.length > 0 && <div style={{ marginTop: 12, background: QS.ink, color: "#fff", borderRadius: 18, padding: "12px 16px", fontSize: 13.5 }}><b style={{ color: QS.or }}>Summary</b> Load went up in {improved} of {exs.length} exercises over {months === 1 ? "1 month" : months + " months"}{A.pain != null && B.pain != null ? `. Average pain during exercise: ${B.pain.toFixed(1)} → ${A.pain.toFixed(1)}` : ""}.</div>}
+      </div>
+    </div>
+  );
+}
+
 const localYmd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const shiftYmd = (ymd, n) => { const [y,m,d] = ymd.split("-").map(Number); return localYmd(new Date(y, m-1, d+n)); };
 const fmtDay = (ymd) => { const [y,m,d] = ymd.split("-").map(Number); const dt = new Date(y, m-1, d); return `${["Κυρ","Δευ","Τρί","Τετ","Πέμ","Παρ","Σάβ"][dt.getDay()]} ${String(d).padStart(2,"0")}/${String(m).padStart(2,"0")}/${y}`; };
@@ -3721,6 +4379,20 @@ function TissueLoadLog() {
   const [cardioMode, setCardioMode] = useState("other");
   const [exercises, setExercises] = useState(() => {
     const saved = store.get("trl_exercises", null);
+    if (saved && store.get("trl_lib313", false) && !store.get("trl_libEN", false)) {
+      const byId = Object.fromEntries(LIB_EXERCISES.map((e) => [e.id, e]));
+      const up = saved.map((e) => (byId[e.id] ? { ...e, ...byId[e.id] } : e));
+      store.set("trl_exercises", up); store.set("trl_libEN", true);
+      return up;
+    }
+    if (saved && !store.get("trl_lib313", false)) {
+      const have = new Set(saved.map((e) => e.id)), names = new Set(saved.map((e) => String(e.name).toLowerCase() + "|" + (e.tissue || "")));
+      const add = LIB_EXERCISES.filter((e) => !have.has(e.id) && !names.has(String(e.name).toLowerCase() + "|" + (e.tissue || "")));
+      const merged = [...saved, ...add];
+      store.set("trl_exercises", merged); store.set("trl_lib313", true); store.set("trl_libEN", true);
+      if (!merged.some((e) => e.id === "seed-heel-m")) return [...merged, ...SEED_EXERCISES.filter((e) => e.id === "seed-heel-m" || e.id === "seed-heel-t")];
+      return merged;
+    }
     if (saved) {
       if (!saved.some((e) => e.id === "seed-heel-m")) {
         const merged = [...saved, ...SEED_EXERCISES.filter((e) => e.id === "seed-heel-m" || e.id === "seed-heel-t")];
@@ -3729,11 +4401,15 @@ function TissueLoadLog() {
       }
       return saved;
     }
-    store.set("trl_exercises", SEED_EXERCISES);
-    return SEED_EXERCISES;
+    const first = [...SEED_EXERCISES, ...LIB_EXERCISES.filter((e) => !SEED_EXERCISES.some((x) => String(x.name).toLowerCase() === String(e.name).toLowerCase() && (x.tissue || "") === (e.tissue || "")))];
+    store.set("trl_exercises", first); store.set("trl_lib313", true); store.set("trl_libEN", true);
+    return first;
   });
-  const exercisesHere = exercises.filter((e) => !e.tissue || tissuesSel.includes(e.tissue) || e.tissue === tissueId);
+  const exercisesHere = exercises;
   const [showLibrary, setShowLibrary] = useState(false);
+  const [groupOpen, setGroupOpen] = useState(false);
+  const [loadTab, setLoadTab] = useState("log");
+  const [libQ, setLibQ] = useState("");
   const [exDraft, setExDraft] = useState({ name: "", category: EXERCISE_CATEGORIES[0], defaultLoadType: "", notes: "" });
 
   const tissue = TISSUES.find((t) => t.id === tissueId);
@@ -3863,7 +4539,7 @@ function TissueLoadLog() {
   const addExercise = () => {
     const name = exDraft.name.trim();
     if (!name) return;
-    if (exercisesHere.some((ex) => ex.name.toLowerCase() === name.toLowerCase())) { flashToast("Υπάρχει ήδη στη βάση για αυτόν τον ιστό"); return; }
+    if (exercisesHere.some((ex) => ex.name.toLowerCase() === name.toLowerCase())) { flashToast("Υπάρχει ήδη στη βάση"); return; }
     const ex = { id: `${Date.now()}`, name, category: exDraft.category, tissue: tissueId, defaultLoadType: exDraft.defaultLoadType, notes: exDraft.notes.trim() };
     const next = [...exercises, ex];
     setExercises(next);
@@ -3957,12 +4633,12 @@ function TissueLoadLog() {
     const made = list.map((r, i) => {
       const name = r.name.trim();
       const ex = exercisesHere.find((e) => e.name === name);
-      const sets = parseInt(r.sets) || 0;
-      const hasRep = parseFloat(r.reps) > 0 || parseFloat(r.dur) > 0;
-      const rowsB = sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni
+      const sets = r.detail && r.sd ? r.sd.length : (parseInt(r.sets) || 0);
+      const hasRep = r.detail && r.sd ? true : (parseFloat(r.reps) > 0 || parseFloat(r.dur) > 0);
+      const rowsB = r.detail && r.sd ? r.sd.map((x) => ({ B: { reps: String(x.reps || ""), dur: r.dur || "", load: String(x.kg || "") } })) : sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni
         ? { L: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" }, R: { reps: String(r.reps2 || r.reps || ""), dur: r.dur || "", load: r.load2 || r.load || "" } }
         : { B: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" } })) : [];
-      let f = { ...emptyForm, activity: name, loadType: r.lt || (ex && ex.defaultLoadType ? ex.defaultLoadType : allLoadTypes[0]), tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B") };
+      let f = { ...emptyForm, activity: name, loadType: r.lt || (ex && ex.defaultLoadType ? ex.defaultLoadType : (allLoadTypes.find((x) => /Ομόκεντρη|Μεικτή/.test(x)) || allLoadTypes[0])), tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B") };
       if (!rowsB.length) { f.sets = r.sets; f.reps = r.reps; f.resistance = r.load; }
       if (r.rpe === "") delete f.intensity; else f.intensity = Number(r.rpe);
       return { id: `${now}${i}`, date: sessionDate, tissue: tissueId, tissues: tissuesSel.length ? tissuesSel : [tissueId], dx: dxSel || undefined, recordedBy: mode === "clinician" ? "Θεραπευτής" : "Ασθενής", v2: true, week: patient ? weekNumber(patient.startDate, sessionDate) : null, ...f, extra: [], calc: calcOf(tissueId, f), tp: {} };
@@ -3971,6 +4647,21 @@ function TissueLoadLog() {
     setEntries(next);
     const ok = store.set(`trl_entries_${activePatient}`, next);
     flashToast(ok ? `Καταχωρήθηκαν ${made.length}` : "Η αποθήκευση απέτυχε");
+  };
+
+  const saveGroup = (groups) => {
+    const now = Date.now(); let n = 0, ok = true;
+    groups.forEach((g, gi) => {
+      const pat = patients.find((p) => String(p.id) === String(g.id));
+      const made = qsBuildEntries(g.rows, pat, sessionDate, exercises, `${now}${gi}`);
+      n += made.length;
+      const prev = g.id === activePatient ? entries : store.get(`trl_entries_${g.id}`, []);
+      const next = [...made.reverse(), ...prev];
+      if (g.id === activePatient) setEntries(next);
+      if (!store.set(`trl_entries_${g.id}`, next)) ok = false;
+    });
+    flashToast(ok ? `Καταχωρήθηκαν ${n}` : "Η αποθήκευση απέτυχε");
+    if (ok) setGroupOpen(false);
   };
 
   const updateEntryExtra = (id, extra) => {
@@ -4087,7 +4778,7 @@ function TissueLoadLog() {
 
   const patientName = patient?.name;
   const onDay = (x) => !dayOnly || x.date === sessionDate;
-  const tissueAll = entries.filter((e) => e.tissue === tissueId || (e.tissues || []).includes(tissueId)).slice().reverse();
+  const tissueAll = entries.filter((e) => (e.tissue === "cardio" || (e.tissues || []).includes("cardio")) === !!isCardio).slice().reverse();
   const tissueEntries = tissueAll.filter(onDay);
   const histNames = [...new Set(tissueAll.map((e) => e.activity))];
   const histOn = histEx && histNames.includes(histEx) ? histEx : "";
@@ -4561,6 +5252,7 @@ function TissueLoadLog() {
                   </div>
                   <span className="mac-datechip"><Icon name="calendar" size={16} /> {fmtDay(sessionDate)}{patient && patient.startDate ? ` · Εβδ.${weekNumber(patient.startDate, sessionDate)}` : ""}</span>
                   {!isPatientMode && <button type="button" className="mac-btn-solid" onClick={() => setView("load")}><Icon name="plus" size={16} /> Νέα καταγραφή</button>}
+                  {!isPatientMode && <button type="button" className="mac-btn-line" onClick={() => { setView("load"); setGroupOpen(true); }}><Icon name="plus" size={16} /> Ομαδική συνεδρία</button>}
                   {!isPatientMode && <button type="button" className="mac-btn-line" onClick={openEditPatient}><Icon name="pencil" size={15} /> Στοιχεία ασθενή</button>}
                 </div>
               </div>
@@ -4603,7 +5295,14 @@ function TissueLoadLog() {
             {view === "loadmgmt" && !isPatientMode && loadMgmtView}
             {view === "rx" && !isPatientMode && <RxModule patientId={activePatient} patient={patient} exercises={exercises} sessionDate={sessionDate} />}
 
-            {view === "load" && (
+            {view === "load" && groupOpen && !isPatientMode && <GroupSession patients={patients} exercises={exercises} sessionDate={sessionDate} activeId={activePatient} onSaveAll={saveGroup} onClose={() => setGroupOpen(false)} />}
+            {view === "load" && !groupOpen && (
+              <>
+                <div style={{ display: "inline-flex", background: "#fff", borderRadius: 999, padding: 3, boxShadow: "0 1px 0 #E7E4DE", marginBottom: 12 }}>
+                  {[["log", "Log"], ["progress", "Progress"]].map(([k, l]) => <button key={k} type="button" onClick={() => setLoadTab(k)} style={{ border: "none", cursor: "pointer", borderRadius: 999, padding: "10px 22px", fontSize: 14.5, fontWeight: 700, background: loadTab === k ? "#16130F" : "transparent", color: loadTab === k ? "#fff" : "#7A756C" }}>{l}</button>)}
+                </div>
+                {loadTab === "progress" && <ProgressDash entries={entries} endDate={sessionDate} />}
+                {loadTab === "log" && (
               <>
                 <div className="ll-dxrow" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginBottom: 6 }}>
                   {dxList.length > 0 && (
@@ -4614,27 +5313,10 @@ function TissueLoadLog() {
                       </select>
                     </div>
                   )}
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
-                    <span style={{ color: T.paperDim }}>Ιστός:</span>
-                    <b style={{ color: T.gold }}>{tissuesSel.map((id) => (TISSUES.find((x) => x.id === id) || {}).label).filter(Boolean).join(" + ")}</b>
-                    {dxList.length > 0 && tissuesSel.length === 1 && condTissueId(dxSel) === tissueId && <span style={{ color: T.paperDim, fontSize: 11.5 }}>(αυτόματα από τη διάγνωση)</span>}
-                    <button type="button" onClick={() => setShowTissuePick((v) => !v)} style={{ background: "none", border: `1px solid ${T.panelLine}`, color: T.gold, borderRadius: 999, padding: "3px 12px", fontSize: 12, cursor: "pointer" }}>{showTissuePick ? "κλείσιμο" : "αλλαγή"}</button>
-                  </div>
                 </div>
-                {showTissuePick && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-                    {TISSUES.map((t) => {
-                      const on = tissuesSel.includes(t.id);
-                      return (
-                      <button key={t.id} type="button" onClick={() => setTissuesSel((cur) => { const has = cur.includes(t.id); if (has) return cur.length > 1 ? cur.filter((x) => x !== t.id) : cur; return [...cur, t.id]; })} style={{ border: `1px solid ${on ? T.terracotta : T.panelLine}`, background: on ? T.terracotta : T.panel, color: on ? T.bg : T.paper, borderRadius: 999, padding: "6px 14px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>{on ? "✓ " : ""}{t.label}</button>
-                      );
-                    })}
-                  </div>
-                )}
-
                 <div className="ll-load-grid">
                 <div className="ll-load-form">
-                {!isCardio && <QuickSheet onSave={saveQuick} loadTypes={allLoadTypes} />}
+                {!isCardio && <LoadCards onSave={saveQuick} loadTypes={allLoadTypes} exercises={exercisesHere} entries={entries} sessionDate={sessionDate} />}
                 <datalist id="exercise-options">{exercisesHere.map((ex) => <option key={ex.id} value={ex.name} />)}</datalist>
                 <details open={!!editingId || isCardio} style={{ marginBottom: 8 }}><summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600, color: T.gold, padding: "2px 2px" }}>Αναλυτική καταχώρηση μίας άσκησης (σετ ανά σετ, ιστός, επιπλέον)</summary>
                 <div style={{ background: T.panel, border: `1px solid ${T.panelLine}`, borderRadius: 14, padding: 18, marginBottom: 22 }}>
@@ -4661,10 +5343,11 @@ function TissueLoadLog() {
                         style={{ ...inputStyle, marginBottom: showLibrary ? 10 : 14 }} />
                       {showLibrary && (
                         <div style={{ background: T.bgSoft, border: `1px solid ${T.panelLine}`, borderRadius: 10, padding: 12, marginBottom: 14 }}>
-                          <div style={{ fontSize: 11, color: T.paperDim, marginBottom: 4 }}>Βάση ασκήσεων — {tissue.label} ({exercisesHere.length})</div>
+                          <div style={{ fontSize: 11, color: T.paperDim, marginBottom: 4 }}>Βάση ασκήσεων ({exercisesHere.length})</div>
                           <div style={{ fontSize: 11, color: T.paperDim, opacity: 0.8, marginBottom: 8 }}>Η ίδια άσκηση (π.χ. ανύψωση πτέρνας) μπορεί να υπάρχει σε περισσότερους ιστούς, με διαφορετική δομή φόρτισης.</div>
-                          <div style={{ maxHeight: 140, overflowY: "auto", marginBottom: 12, display: "flex", flexDirection: "column", gap: 4 }}>
-                            {exercisesHere.map((ex) => (
+                          <input value={libQ} onChange={(e) => setLibQ(e.target.value)} placeholder="Αναζήτηση στη βάση ασκήσεων" style={{ ...inputStyle, fontSize: 12.5, padding: "7px 9px", marginBottom: 8 }} />
+                          <div style={{ maxHeight: 240, overflowY: "auto", marginBottom: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                            {exercisesHere.filter((ex) => !libQ.trim() || String(ex.name).toLowerCase().includes(libQ.trim().toLowerCase())).slice(0, 120).map((ex) => (
                               <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, padding: "4px 2px" }}>
                                 <span>{ex.name} <span style={{ color: T.paperDim, fontSize: 11 }}>· {ex.category}{ex.notes ? ` · ${ex.notes}` : ""}</span></span>
                                 <button onClick={() => removeExercise(ex.id)} style={{ background: "none", border: "none", color: T.paperDim, cursor: "pointer", padding: 2 }}><Icon name="trash" size={12} /></button>
@@ -4863,12 +5546,12 @@ function TissueLoadLog() {
                 </div>
                 </div>
                 <div className="ll-load-hist">
-                <ProgressTable entries={tissueAll} selected={histOn} onSelect={setHistEx} cardio={isCardio} tissueLabel={tissue.label} />
+                {isCardio ? <ProgressTable entries={tissueAll} selected={histOn} onSelect={setHistEx} cardio={isCardio} tissueLabel={tissue.label} /> : <ProgressPanel entries={tissueAll} selected={histOn} onSelect={setHistEx} tissueLabel={tissue.label} />}
 
                 {chartData.length > 1 && (
                   <div style={{ background: T.panel, border: `1px solid ${T.panelLine}`, borderRadius: 14, padding: "18px 10px 8px", marginBottom: 22 }}>
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10, paddingLeft: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                      <Icon name="activity" size={15} style={{ color: T.gold }} /> Τάση RPE / πόνου — {tissue.label}
+                      <Icon name="activity" size={15} style={{ color: T.gold }} /> Τάση RPE / πόνου
                     </div>
                     <TrendChart data={chartData} xKey="date" domain={[0, 10]} series={[
                       { key: "sessionRPE", color: T.gold, label: "RPE άσκησης" },
@@ -4888,7 +5571,7 @@ function TissueLoadLog() {
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
                   <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: T.paperDim }}>
-                    Ιστορικό — {tissue.label} ({histShown.length})
+                    Ιστορικό ({histShown.length})
                   </div>
                   {histNames.length > 1 && (
                     <select value={histOn} onChange={(e) => setHistEx(e.target.value)} style={{ ...inputStyle, width: "auto", padding: "6px 14px", fontSize: 12.5 }}>
@@ -4898,7 +5581,7 @@ function TissueLoadLog() {
                   )}
                 </div>
                 {histShown.length === 0 ? (
-                  <div style={{ color: T.paperDim, fontSize: 13, opacity: 0.7 }}>Καμία καταχώρηση ακόμη για αυτόν τον ιστό.</div>
+                  <div style={{ color: T.paperDim, fontSize: 13, opacity: 0.7 }}>Καμία καταχώρηση ακόμη.</div>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     {(() => {
@@ -4917,6 +5600,8 @@ function TissueLoadLog() {
                 )}
                 </div>
                 </div>
+              </>
+                )}
               </>
             )}
 
