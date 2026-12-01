@@ -394,6 +394,7 @@ body .mac-tabs.mac-tabs button:nth-child(n):hover { color: #111 !important; back
 body .mac-tabs.mac-tabs button:nth-child(n).on { color: #111 !important; font-weight: 700; border-bottom-color: var(--vac, #D9560B) !important; background: transparent !important; }
 
   @media screen and (min-width: 600px) {
+    body .mac-top .mac-btn-solid, body .mac-top .mac-btn-line { min-height: 58px; }
     body .mac-foot { margin-top: 18px !important; }
     body .ll-load-form label { margin-bottom: 3px !important; }
     body .ll-load-form input:not([type=range]), body .ll-load-form select { padding-top: 7px !important; padding-bottom: 7px !important; }
@@ -1792,7 +1793,7 @@ function EntryCard({ e, onDelete, onEdit, onSaveParams, suggestions }) {
   const hurt = Number(e.painDuring) > 0 || Number(e.pain24h) > 0;
   const tl = (e.tissues && e.tissues.length ? e.tissues : [e.tissue]).map((id) => (TISSUES.find((t) => t.id === id) || {}).label).filter(Boolean).join(" + ");
   const unit = e.resistanceUnit || "kg";
-  const cellFull = (c) => { c = c || {}; const p = []; if (c.reps) p.push(`${c.reps} επ.`); if (parseFloat(c.dur) > 0) p.push(`${c.dur}″`); if (parseFloat(c.rest) > 0) p.push(`ξεκ. ${c.rest}″`); if (parseFloat(c.load) > 0) p.push(`${c.load} ${unit}`); return p.length ? p.join(" · ") : "—"; };
+  const cellFull = (c) => { c = c || {}; const p = []; if (c.reps && !(String(c.reps) === "1" && parseFloat(c.dur) > 0)) p.push(`${c.reps} επ.`); if (parseFloat(c.dur) > 0) p.push(`${c.dur}″`); if (parseFloat(c.rest) > 0) p.push(`ξεκ. ${c.rest}″`); if (parseFloat(c.load) > 0) p.push(`${c.load} ${unit}`); return p.length ? p.join(" · ") : "—"; };
   let rows = e.setRows && e.setRows.length ? e.setRows.map((rw) => (e.setMode === "U" ? { L: rw.L, R: rw.R } : { B: rw.B })) : null;
   if (!rows && e.setList && e.setList.length) rows = e.setList.map((x) => (x.side === "L" ? { L: x } : x.side === "R" ? { R: x } : { B: x }));
   const uni = rows && rows.some((rw) => rw.L || rw.R);
@@ -2973,19 +2974,22 @@ const QS_TAP = { touchAction: "manipulation", WebkitTapHighlightColor: "transpar
 const qsBlank = () => ({ name: "", lt: "", uni: false, reps2: "", load2: "", sets: "3", reps: "10", load: "", tempo: "", dur: "", rpe: "", pd: "", p24: "", note: "", more: false, detail: false, sd: null });
 const qsNum = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 const qsFmt = (n) => String(Math.round(n * 100) / 100);
+const qsIsHold = (n) => { const t = String(n || ""); return /plank|wall sit|hollow hold|isometric|\bhold\b|\bhang\b/i.test(t) && !/pallof|medicine ball pass|toss/i.test(t); };
 function qsLast(ents, name, before) {
   const l = (ents || []).filter((e) => e.activity === name && (!before || e.date < before)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
   if (!l) return null;
   const rows = l.setRows || [], uni = l.setMode === "U", r0 = rows[0] || {}, c = (uni ? r0.L : r0.B) || {}, c2 = (uni ? r0.R : null) || {};
   const sets = rows.length || parseInt(l.sets) || 0, reps = c.reps || l.reps || "", load = c.load || l.resistance || "";
   const rp = l.intensity !== undefined && l.intensity !== "" && l.intensity !== null ? l.intensity : null;
-  const txt = `${sets || "–"} × ${uni ? (c.reps || "–") + "/" + (c2.reps || "–") : (reps || "–")}${load ? " · " + load + (uni && c2.load ? "/" + c2.load : "") + " kg" : ""}${rp !== null ? " · RPE " + rp : ""}`;
-  return { rows: uni ? null : rows.map((r) => ({ reps: String(((r.B || {}).reps) || ""), load: String(((r.B || {}).load) || "") })), date: l.date, sets: String(sets || ""), reps: String(reps), reps2: String(c2.reps || ""), load: String(load), load2: String(c2.load || ""), uni, rpe: rp !== null ? String(rp) : "", lt: l.loadType || "", txt };
+  const hold = qsIsHold(name), U = (x) => (x.dur || "–") + "″";
+  const txt = `${sets || "–"} × ${hold ? (uni ? U(c) + "/" + U(c2) : U(c)) : uni ? (c.reps || "–") + "/" + (c2.reps || "–") : (reps || "–")}${load ? " · " + load + (uni && c2.load ? "/" + c2.load : "") + " kg" : ""}${rp !== null ? " · RPE " + rp : ""}`;
+  return { rows: uni ? null : rows.map((r) => ({ reps: String(((r.B || {}).reps) || ""), load: String(((r.B || {}).load) || ""), dur: String(((r.B || {}).dur) || "") })), dur: String(c.dur || ""), dur2: String(c2.dur || ""), date: l.date, sets: String(sets || ""), reps: String(reps), reps2: String(c2.reps || ""), load: String(load), load2: String(c2.load || ""), uni, rpe: rp !== null ? String(rp) : "", lt: l.loadType || "", txt };
 }
 function qsFromLast(name, last, ex) {
   const r = qsBlank(); r.name = name;
   if (ex && ex.defaultLoadType) r.lt = ex.defaultLoadType;
   if (last) { r.sets = last.sets || "3"; r.reps = last.reps || "10"; r.load = last.load; r.uni = last.uni; r.reps2 = last.reps2; r.load2 = last.load2; if (last.lt) r.lt = last.lt; }
+  if (qsIsHold(name)) { r.hold = true; r.reps = "1"; r.reps2 = "1"; r.dur = (last && last.dur) || "30"; r.dur2 = (last && last.dur2) || r.dur; }
   return r;
 }
 const QS = { ink: "#16130F", or: "#E8590C", or2: "#FFE9DC", bg: "#F6F5F2", ln: "#E7E4DE", dim: "#7A756C" };
@@ -3000,11 +3004,11 @@ function Stepper({ label, value, onChange, step, min, max, unit, compact, prev }
     <div style={{ background: QS.bg, borderRadius: 18, padding: "6px 8px 8px", textAlign: "center", minWidth: 0 }}>
       <div style={{ fontSize: 12, color: QS.dim }}>{label}{prev !== undefined && prev !== "" ? <span> · πριν {prev}{d !== 0 && value !== "" ? <b style={{ color: d > 0 ? QS.or : QS.dim, marginLeft: 4 }}>{d > 0 ? "+" : ""}{qsFmt(d)}</b> : null}</span> : null}</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-        <button type="button" aria-label={`${label} μείωση`} onClick={() => set(n - st)} style={{ ...bm, flex: "none", width: 40, height: 40, fontSize: 24 }}>−</button>
+        <button type="button" aria-label={`${label} μείωση`} onClick={() => set(n - st)} style={{ ...bm, flex: "none", width: 44, height: 44, fontSize: 24 }}>−</button>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", minWidth: 0 }}>
-          <input aria-label={label} inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: unit ? 46 : 50, textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: "-0.03em", border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none", minWidth: 0 }} />
+          <input aria-label={label} inputMode="decimal" onFocus={(e) => e.target.select()} value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: unit ? 46 : 50, textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: "-0.03em", border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none", minWidth: 0 }} />
         </div>
-        <button type="button" aria-label={`${label} αύξηση`} onClick={() => set(n + st)} style={{ ...bp, flex: "none", width: 40, height: 40, fontSize: 24 }}>+</button>
+        <button type="button" aria-label={`${label} αύξηση`} onClick={() => (value === "" && prev ? set(qsNum(prev)) : set(n + st))} style={{ ...bp, flex: "none", width: 44, height: 44, fontSize: 24 }}>+</button>
       </div>
     </div>
   );
@@ -3012,13 +3016,13 @@ function Stepper({ label, value, onChange, step, min, max, unit, compact, prev }
     <div style={{ background: QS.bg, borderRadius: 22, padding: "10px 10px 10px", textAlign: "center", minWidth: 0 }}>
       <div style={{ fontSize: 12.5, color: QS.dim }}>{label}</div>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", minWidth: 0, margin: "2px 0 0" }}>
-        <input aria-label={label} inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: unit ? "62%" : "100%", textAlign: unit ? "right" : "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: compact ? 34 : 46, letterSpacing: "-0.03em", border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none", minWidth: 0 }} />
+        <input aria-label={label} inputMode="decimal" onFocus={(e) => e.target.select()} value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: `${Math.max(2, String(value).length) + 0.8}ch`, maxWidth: "100%", textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: compact ? 34 : 46, letterSpacing: "-0.03em", border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none", minWidth: 0 }} />
         {unit && <span style={{ fontSize: 15, color: QS.dim, fontWeight: 500, marginLeft: 3 }}>{unit}</span>}
       </div>
       <div style={{ fontSize: 12.5, color: QS.dim, minHeight: 18, marginBottom: 6 }}>{prev !== undefined && prev !== "" ? <>πριν {prev}{d !== 0 && value !== "" ? <b style={{ color: d > 0 ? QS.or : QS.dim, marginLeft: 6 }}>{d > 0 ? "+" : ""}{qsFmt(d)}</b> : null}</> : ""}</div>
       <div style={{ display: "flex", gap: 6 }}>
         <button type="button" aria-label={`${label} μείωση`} onClick={() => set(n - st)} style={bm}>−</button>
-        <button type="button" aria-label={`${label} αύξηση`} onClick={() => set(n + st)} style={bp}>+</button>
+        <button type="button" aria-label={`${label} αύξηση`} onClick={() => (value === "" && prev ? set(qsNum(prev)) : set(n + st))} style={bp}>+</button>
       </div>
     </div>
   );
@@ -3048,13 +3052,14 @@ function MiniStep({ value, onChange, step, max, done }) {
   return (
     <div style={{ display: "flex", alignItems: "center", background: done ? "#E8F6EC" : QS.bg, borderRadius: 14, minWidth: 0 }}>
       <button type="button" aria-label="decrease" onClick={() => set(n - step)} style={b}>−</button>
-      <input inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: "100%", minWidth: 0, textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none" }} />
+      <input inputMode="decimal" onFocus={(e) => e.target.select()} value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(",", "."))} style={{ width: "100%", minWidth: 0, textAlign: "center", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, border: "none", background: "transparent", padding: 0, color: QS.ink, outline: "none" }} />
       <button type="button" aria-label="increase" onClick={() => set(n + step)} style={b}>+</button>
     </div>
   );
 }
 function SetTable({ row, onChange, last, onSetDone }) {
   const sd = row.sd || [];
+  const hold = !!row.hold || qsIsHold(row.name);
   const setSd = (next) => onChange({ ...row, sd: next });
   const upd = (i, k, v) => setSd(sd.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const toggle = (i) => { const was = sd[i].done; upd(i, "done", !was); if (!was && onSetDone) onSetDone(); };
@@ -3062,21 +3067,21 @@ function SetTable({ row, onChange, last, onSetDone }) {
   const h = { fontSize: 11.5, color: QS.dim, textAlign: "center" };
   return (
     <div style={{ marginTop: 2 }}>
-      <div style={{ ...grid, marginBottom: 4 }}><span style={h}>Set</span><span style={h}>Previous</span><span style={h}>kg</span><span style={h}>Reps</span><span /></div>
+      <div style={{ ...grid, marginBottom: 4 }}><span style={h}>Set</span><span style={h}>Previous</span><span style={h}>{hold ? "+ kg" : "kg"}</span><span style={h}>{hold ? "Time (s)" : "Reps"}</span><span /></div>
       {sd.map((x, i) => {
         const p = last && last.rows && last.rows[i];
         return (
           <div key={i} style={{ ...grid, marginBottom: 6 }}>
             <div style={{ width: 30, height: 30, borderRadius: 10, background: x.done ? QS.ink : QS.bg, color: x.done ? "#fff" : QS.dim, display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13 }}>{i + 1}</div>
-            <button type="button" onClick={() => p && setSd(sd.map((y, j) => (j === i ? { ...y, kg: p.load, reps: p.reps } : y)))} style={{ border: "none", background: "none", color: QS.dim, fontSize: 12, padding: 0, cursor: p ? "pointer" : "default", ...QS_TAP }}>{p ? `${p.load || "–"}×${p.reps || "–"}` : "–"}</button>
+            <button type="button" onClick={() => p && setSd(sd.map((y, j) => (j === i ? { ...y, kg: p.load, reps: p.reps, dur: p.dur } : y)))} style={{ border: "none", background: "none", color: QS.dim, fontSize: 12, padding: 0, cursor: p ? "pointer" : "default", ...QS_TAP }}>{p ? (hold ? `${p.dur || "–"}″` : `${p.load || "–"}×${p.reps || "–"}`) : "–"}</button>
             <MiniStep value={x.kg} onChange={(v) => upd(i, "kg", v)} step={2.5} max={500} done={x.done} />
-            <MiniStep value={x.reps} onChange={(v) => upd(i, "reps", v)} step={1} max={100} done={x.done} />
+            {hold ? <MiniStep value={x.dur} onChange={(v) => upd(i, "dur", v)} step={5} max={900} done={x.done} /> : <MiniStep value={x.reps} onChange={(v) => upd(i, "reps", v)} step={1} max={100} done={x.done} />}
             <button type="button" aria-label={`Set ${i + 1} done`} onClick={() => toggle(i)} style={{ width: 46, height: 44, borderRadius: 14, border: "none", background: x.done ? "#2F9E5B" : QS.bg, color: x.done ? "#fff" : QS.dim, fontSize: 20, cursor: "pointer", padding: 0, ...QS_TAP }}>✓</button>
           </div>
         );
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <button type="button" onClick={() => { const l = sd[sd.length - 1] || { kg: "", reps: "10" }; setSd([...sd, { kg: l.kg, reps: l.reps, done: false }]); }} style={{ flex: 1, height: 44, borderRadius: 14, border: `1.5px dashed ${QS.ln}`, background: "none", color: QS.ink, fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP }}>+ Add set</button>
+        <button type="button" onClick={() => { const l = sd[sd.length - 1] || { kg: "", reps: "10", dur: "30" }; setSd([...sd, { kg: l.kg, reps: l.reps, dur: l.dur, done: false }]); }} style={{ flex: 1, height: 44, borderRadius: 14, border: `1.5px dashed ${QS.ln}`, background: "none", color: QS.ink, fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP }}>+ Add set</button>
         {sd.length > 1 && <button type="button" onClick={() => setSd(sd.slice(0, -1))} style={{ height: 44, padding: "0 16px", borderRadius: 14, border: "none", background: QS.bg, color: QS.dim, fontSize: 14, cursor: "pointer", ...QS_TAP }}>Remove last</button>}
       </div>
     </div>
@@ -3084,15 +3089,16 @@ function SetTable({ row, onChange, last, onSetDone }) {
 }
 function ExCard({ row, onChange, onRemove, last, loadTypes, compact, tag, equip, best, onSetDone }) {
   const u = (k, v) => onChange({ ...row, [k]: v });
-  const chip = { fontSize: 12.5, background: QS.bg, color: QS.dim, borderRadius: 999, padding: "6px 13px", border: "none", cursor: "pointer", ...QS_TAP };
+  const chip = { fontSize: 13.5, background: QS.bg, color: QS.dim, borderRadius: 999, padding: "12px 18px", minHeight: 44, border: "none", cursor: "pointer", ...QS_TAP };
   const sel = { ...inputStyle, padding: "10px", fontSize: 14, borderRadius: 12 };
-  const topKg = row.detail ? Math.max(0, ...(row.sd || []).map((x) => qsNum(x.kg))) : qsNum(row.load);
+  const hold = !!row.hold || qsIsHold(row.name);
+  const topKg = hold ? (row.detail ? Math.max(0, ...(row.sd || []).map((x) => qsNum(x.dur))) : qsNum(row.dur)) : row.detail ? Math.max(0, ...(row.sd || []).map((x) => qsNum(x.kg))) : qsNum(row.load);
   const isPR = best > 0 && topKg > best;
   const setDetail = (on) => {
-    if (on && !row.sd) { const n = Math.max(1, parseInt(row.sets) || 3); const lr = last && last.rows && last.rows.length ? last.rows : null; onChange({ ...row, detail: true, sd: Array.from({ length: n }, (_, i) => ({ kg: lr && lr[i] ? lr[i].load : row.load, reps: lr && lr[i] ? lr[i].reps : row.reps, done: false })) }); }
+    if (on && !row.sd) { const n = Math.max(1, parseInt(row.sets) || 3); const lr = last && last.rows && last.rows.length ? last.rows : null; onChange({ ...row, detail: true, sd: Array.from({ length: n }, (_, i) => ({ kg: lr && lr[i] ? lr[i].load : row.load, reps: lr && lr[i] ? lr[i].reps : row.reps, dur: lr && lr[i] && lr[i].dur ? lr[i].dur : row.dur, done: false })) }); }
     else onChange({ ...row, detail: on });
   };
-  const seg = (on) => ({ border: "none", cursor: "pointer", borderRadius: 999, padding: "7px 14px", fontSize: 13, fontWeight: 600, background: on ? QS.ink : "transparent", color: on ? "#fff" : QS.dim, ...QS_TAP });
+  const seg = (on) => ({ border: "none", cursor: "pointer", borderRadius: 999, padding: "12px 20px", minHeight: 44, fontSize: 14, fontWeight: 600, background: on ? QS.ink : "transparent", color: on ? "#fff" : QS.dim, ...QS_TAP });
   return (
     <div className="ll-excard" style={{ background: "#fff", borderRadius: 26, padding: compact ? "14px 12px" : "16px 18px 16px", marginBottom: 14, boxShadow: `0 1px 0 ${QS.ln}, 0 12px 28px -18px rgba(22,19,15,.28)` }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
@@ -3113,13 +3119,13 @@ function ExCard({ row, onChange, onRemove, last, loadTypes, compact, tag, equip,
         <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 8 }}>
           <Stepper compact={compact} label="Sets" value={row.sets} onChange={(v) => u("sets", v)} min={0} max={20} prev={last ? last.sets : undefined} />
           {row.uni ? (<>
-            <Stepper compact={compact} label="Reps left" value={row.reps} onChange={(v) => u("reps", v)} max={100} prev={last ? last.reps : undefined} />
-            <Stepper compact={compact} label="Reps right" value={row.reps2} onChange={(v) => u("reps2", v)} max={100} prev={last ? last.reps2 : undefined} />
-            <Stepper compact={compact} label="Load left" unit="kg" value={row.load} onChange={(v) => u("load", v)} step={2.5} max={500} prev={last ? last.load : undefined} />
-            <Stepper compact={compact} label="Load right" unit="kg" value={row.load2} onChange={(v) => u("load2", v)} step={2.5} max={500} prev={last ? last.load2 : undefined} />
+            {hold ? <Stepper compact={compact} label="Time left" unit="s" value={row.dur} onChange={(v) => u("dur", v)} step={5} max={900} prev={last ? last.dur : undefined} /> : <Stepper compact={compact} label="Reps left" value={row.reps} onChange={(v) => u("reps", v)} max={100} prev={last ? last.reps : undefined} />}
+            {hold ? <Stepper compact={compact} label="Time right" unit="s" value={row.dur2} onChange={(v) => u("dur2", v)} step={5} max={900} prev={last ? last.dur2 : undefined} /> : <Stepper compact={compact} label="Reps right" value={row.reps2} onChange={(v) => u("reps2", v)} max={100} prev={last ? last.reps2 : undefined} />}
+            <Stepper compact={compact} label={hold ? "Added load left" : "Load left"} unit="kg" value={row.load} onChange={(v) => u("load", v)} step={2.5} max={500} prev={last ? last.load : undefined} />
+            <Stepper compact={compact} label={hold ? "Added load right" : "Load right"} unit="kg" value={row.load2} onChange={(v) => u("load2", v)} step={2.5} max={500} prev={last ? last.load2 : undefined} />
           </>) : (<>
-            <Stepper compact={compact} label="Reps" value={row.reps} onChange={(v) => u("reps", v)} max={100} prev={last ? last.reps : undefined} />
-            <Stepper compact={compact} label="Load" unit="kg" value={row.load} onChange={(v) => u("load", v)} step={2.5} max={500} prev={last ? last.load : undefined} />
+            {hold ? <Stepper compact={compact} label="Time" unit="s" value={row.dur} onChange={(v) => u("dur", v)} step={5} max={900} prev={last ? last.dur : undefined} /> : <Stepper compact={compact} label="Reps" value={row.reps} onChange={(v) => u("reps", v)} max={100} prev={last ? last.reps : undefined} />}
+            <Stepper compact={compact} label={hold ? "Added load" : "Load"} unit="kg" value={row.load} onChange={(v) => u("load", v)} step={2.5} max={500} prev={last ? last.load : undefined} />
           </>)}
         </div>
       )}
@@ -3133,7 +3139,7 @@ function ExCard({ row, onChange, onRemove, last, loadTypes, compact, tag, equip,
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
           <select aria-label="Contraction type" value={row.lt} onChange={(e) => u("lt", e.target.value)} style={sel}><option value="">Contraction —</option>{(loadTypes || []).map((o) => <option key={o} value={o}>{String(o).split(" (")[0]}</option>)}</select>
           <select aria-label="Tempo" value={row.tempo} onChange={(e) => u("tempo", e.target.value)} style={sel}>{["", "Slow", "Slow Heavy", "Fast", "Quick", "Explosive"].map((o) => <option key={o} value={o}>{o || "Tempo —"}</option>)}</select>
-          <input aria-label="Hold seconds" inputMode="numeric" placeholder="Hold (s)" value={row.dur} onChange={(e) => u("dur", e.target.value)} style={sel} />
+          {!hold && <input aria-label="Hold seconds" inputMode="numeric" placeholder="Hold (s)" value={row.dur} onChange={(e) => u("dur", e.target.value)} style={sel} />}
           <input aria-label="Note" placeholder="Note" value={row.note} onChange={(e) => u("note", e.target.value)} style={sel} />
         </div>
       )}
@@ -3145,7 +3151,8 @@ function ExPicker({ exercises, onPick, onClose, title, compactList }) {
   const equips = Array.from(new Set(exercises.map((e) => e.equip).filter(Boolean)));
   const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const nq = norm(q);
-  const res = exercises.filter((e) => (!eq || e.equip === eq) && (!cat || e.category === cat) && (!nq || norm(e.name).includes(nq) || norm(e.el).includes(nq) || norm(e.group || e.notes).includes(nq)));
+  const abbr = (e) => { const n = norm(e.name); let a = ""; if (n.includes("romanian deadlift")) a += " rdl"; if (n.includes("stiff-leg deadlift")) a += " sldl"; if (n.includes("single-leg")) a += " sl"; if (n.includes("bulgarian")) a += " bss"; if (n.includes("nordic")) a += " nhc"; if (n.includes("deadlift")) a += " dl"; if (n.includes("overhead press")) a += " ohp"; if (n.includes("dumbbell")) a += " db"; if (n.includes("kettlebell")) a += " kb"; if (n.includes("barbell")) a += " bb"; return a; };
+  const res = exercises.filter((e) => (!eq || e.equip === eq) && (!cat || e.category === cat) && (!nq || norm(e.name).includes(nq) || norm(e.el).includes(nq) || norm(e.group || e.notes).includes(nq) || abbr(e).includes(nq)));
   const shown = res.slice(0, 80);
   const chip = (on) => ({ fontWeight: 500, fontSize: 13, border: `1px solid ${on ? T.paper : T.panelLine}`, background: on ? T.paper : "#fff", color: on ? "#fff" : T.paper, borderRadius: 999, padding: "8px 13px", cursor: "pointer", whiteSpace: "nowrap", ...QS_TAP });
   const exact = exercises.some((e) => norm(e.name) === nq);
@@ -3181,7 +3188,7 @@ function ExPicker({ exercises, onPick, onClose, title, compactList }) {
 }
 function qsBest(ents, name, before) {
   let m = 0;
-  (ents || []).forEach((e) => { if (e.activity !== name || (before && e.date >= before)) return; (e.setList || []).forEach((x) => { m = Math.max(m, qsNum(x.load)); }); if (!(e.setList || []).length) m = Math.max(m, qsNum(e.resistance)); });
+  (ents || []).forEach((e) => { if (e.activity !== name || (before && e.date >= before)) return; (e.setList || []).forEach((x) => { m = Math.max(m, qsIsHold(name) ? qsNum(x.dur) : qsNum(x.load)); }); if (!(e.setList || []).length && !qsIsHold(name)) m = Math.max(m, qsNum(e.resistance)); });
   return m;
 }
 function RestTimer({ endAt, onSet, secs, onSkip }) {
@@ -3189,7 +3196,7 @@ function RestTimer({ endAt, onSet, secs, onSkip }) {
   useEffect(() => { if (!endAt) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [endAt]);
   const left = endAt ? Math.max(0, Math.ceil((endAt - now) / 1000)) : 0;
   const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
-  const b = (on) => ({ border: "none", borderRadius: 999, padding: "8px 12px", fontSize: 13, fontWeight: 600, cursor: "pointer", background: on ? QS.or : "rgba(255,255,255,.12)", color: "#fff", ...QS_TAP });
+  const b = (on) => ({ border: "none", borderRadius: 999, padding: "12px 16px", minHeight: 44, fontSize: 14, fontWeight: 600, cursor: "pointer", background: on ? QS.or : "rgba(255,255,255,.12)", color: "#fff", ...QS_TAP });
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       {endAt && left > 0 ? <><span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 22, color: QS.or, minWidth: 64 }}>{mm}:{ss}</span><button type="button" onClick={onSkip} style={b(false)}>Skip</button></>
@@ -3211,8 +3218,8 @@ function LoadCards({ onSave, loadTypes, exercises, entries, sessionDate }) {
   };
   const valid = rows.filter((r) => r.name.trim());
   const nSets = valid.reduce((a, r) => a + (r.detail && r.sd ? r.sd.length : parseInt(r.sets) || 0), 0);
-  const vol = Math.round(valid.reduce((a, r) => a + (r.detail && r.sd ? r.sd.reduce((s, x) => s + qsNum(x.kg) * qsNum(x.reps), 0) : (parseInt(r.sets) || 0) * qsNum(r.reps) * qsNum(r.load)), 0));
-  const btn = { border: `1.5px solid ${QS.ink}`, background: "none", color: QS.ink, borderRadius: 999, padding: "12px 20px", fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP };
+  const vol = Math.round(valid.reduce((a, r) => a + (qsIsHold(r.name) ? 0 : r.detail && r.sd ? r.sd.reduce((s, x) => s + qsNum(x.kg) * qsNum(x.reps), 0) : (parseInt(r.sets) || 0) * qsNum(r.reps) * qsNum(r.load)), 0));
+  const btn = { border: `1.5px solid ${QS.ink}`, background: "none", color: QS.ink, borderRadius: 999, minHeight: 46, padding: "12px 20px", fontWeight: 600, fontSize: 14, cursor: "pointer", ...QS_TAP };
   const hasPrev = (entries || []).some((e) => e.date < sessionDate);
   const stat = (v, l, hot) => <div style={{ flex: 1, background: hot ? QS.ink : "#fff", color: hot ? "#fff" : QS.ink, borderRadius: 20, padding: "10px 16px", boxShadow: hot ? "none" : `0 1px 0 ${QS.ln}` }}><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: "-0.02em", color: hot ? QS.or : QS.ink }}>{v}</div><div style={{ fontSize: 12, opacity: 0.65 }}>{l}</div></div>;
   return (
@@ -3227,6 +3234,7 @@ function LoadCards({ onSave, loadTypes, exercises, entries, sessionDate }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 0 }}>
         {rows.map((r, i) => <ExCard key={i} row={r} equip={(exercises.find((e) => e.name === r.name) || {}).equip} best={qsBest(entries, r.name, sessionDate)} last={lastOfName(r.name)} loadTypes={loadTypes} onSetDone={() => setEndAt(Date.now() + rest * 1000)} onChange={(nr) => setRows((x) => x.map((y, j) => (j === i ? nr : y)))} onRemove={() => setRows((x) => x.filter((_, j) => j !== i))} />)}
       </div>
+      {rows.length > 0 && <div style={{ height: 24 }} />}
       {rows.length > 0 && (
         <div style={{ position: "sticky", bottom: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: QS.ink, color: "#fff", borderRadius: 999, padding: "8px 8px 8px 20px", marginTop: 8, zIndex: 5, flexWrap: "wrap" }}>
           <RestTimer endAt={endAt} secs={rest} onSet={(s) => { setRest(s); }} onSkip={() => setEndAt(0)} />
@@ -3321,9 +3329,9 @@ function qsBuildEntries(rows, patient, date, exercises, idSeed) {
   };
   return rows.map((r, i) => {
     const name = r.name.trim(), ex = exercises.find((e) => e.name === name), tissueId = (ex && ex.tissue) || "muscle";
-    const sets = r.detail && r.sd ? r.sd.length : (parseInt(r.sets) || 0), hasRep = r.detail && r.sd ? true : (parseFloat(r.reps) > 0 || parseFloat(r.dur) > 0);
-    const rowsB = r.detail && r.sd ? r.sd.map((x) => ({ B: { reps: String(x.reps || ""), dur: r.dur || "", load: String(x.kg || "") } })) : sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni ? { L: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" }, R: { reps: String(r.reps2 || r.reps || ""), dur: r.dur || "", load: r.load2 || r.load || "" } } : { B: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" } })) : [];
-    let f = { ...emptyF, activity: name, loadType: r.lt || (ex && ex.defaultLoadType) || "Ομόκεντρη", tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B") };
+    const hold = qsIsHold(name), sets = r.detail && r.sd ? r.sd.length : (parseInt(r.sets) || 0), hasRep = r.detail && r.sd ? true : (parseFloat(r.reps) > 0 || parseFloat(r.dur) > 0);
+    const rowsB = r.detail && r.sd ? r.sd.map((x) => ({ B: { reps: hold ? "1" : String(x.reps || ""), dur: hold ? String(x.dur || "") : r.dur || "", load: String(x.kg || "") } })) : sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni ? { L: { reps: hold ? "1" : String(r.reps || ""), dur: r.dur || "", load: r.load || "" }, R: { reps: hold ? "1" : String(r.reps2 || r.reps || ""), dur: (hold && r.dur2) || r.dur || "", load: r.load2 || r.load || "" } } : { B: { reps: hold ? "1" : String(r.reps || ""), dur: r.dur || "", load: r.load || "" } })) : [];
+    let f = { ...emptyF, activity: name, loadType: r.lt || (ex && ex.defaultLoadType) || "Ομόκεντρη", tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B"), ...(hold ? { hold: true } : {}) };
     if (!rowsB.length) { f.sets = r.sets; f.reps = r.reps; f.resistance = r.load; }
     if (r.rpe === "") delete f.intensity; else f.intensity = Number(r.rpe);
     return { id: `${idSeed}${i}`, date, tissue: tissueId, tissues: [tissueId], recordedBy: "Θεραπευτής", v2: true, week: patient ? weekNumber(patient.startDate, date) : null, ...f, extra: [], calc: calcOf(tissueId, f), tp: {} };
@@ -3410,25 +3418,28 @@ const pdAdd = (d, n) => { const x = pdParse(d); x.setUTCDate(x.getUTCDate() + n)
 const pdMon = (d) => pdAdd(d, -((pdParse(d).getUTCDay() + 6) % 7));
 const pdShort = (d) => { const p = d.split("-"); return p[2] + "/" + p[1]; };
 const PD_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const pdIsHold = (e) => !!(e && (e.hold || qsIsHold(e.activity)));
+function pdSecs(e) { return (e.setList || []).reduce((a, x) => a + qsNum(x.dur), 0); }
+function pdBest(e) { return Math.max(0, ...(e.setList || []).map((x) => qsNum(x.dur))); }
 function pdSets(e) { const sl = e.setList || []; return sl.length || parseInt(e.sets) || 0; }
-function pdVol(e) { const sl = e.setList || []; if (sl.length) return sl.reduce((a, x) => a + qsNum(x.load) * qsNum(x.reps), 0); return (parseFloat(e.sets) || 0) * qsNum(String(e.reps || "").split("+")[0]) * qsNum(e.resistance); }
+function pdVol(e) { if (pdIsHold(e)) return 0; const sl = e.setList || []; if (sl.length) return sl.reduce((a, x) => a + qsNum(x.load) * qsNum(x.reps), 0); return (parseFloat(e.sets) || 0) * qsNum(String(e.reps || "").split("+")[0]) * qsNum(e.resistance); }
 function pdTop(e) { const sl = e.setList || []; if (sl.length) return Math.max(0, ...sl.map((x) => qsNum(x.load))); return qsNum(e.resistance); }
 function pdAgg(list) {
   const days = new Set(list.map((e) => e.date)), rp = list.map((e) => Number(e.intensity)).filter((x) => x > 0), pn = list.map((e) => Number(e.painDuring)).filter((x) => !isNaN(x));
-  return { sessions: days.size, sets: list.reduce((a, e) => a + pdSets(e), 0), vol: Math.round(list.reduce((a, e) => a + pdVol(e), 0)), rpe: rp.length ? rp.reduce((a, b) => a + b, 0) / rp.length : null, pain: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : null };
+  return { secs: list.reduce((a, e) => a + (pdIsHold(e) ? pdSecs(e) : 0), 0), sessions: days.size, sets: list.reduce((a, e) => a + pdSets(e), 0), vol: Math.round(list.reduce((a, e) => a + pdVol(e), 0)), rpe: rp.length ? rp.reduce((a, b) => a + b, 0) / rp.length : null, pain: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : null };
 }
 const pdN = (v) => Math.round(v).toLocaleString("en-US");
 const pdDelta = (a, b, unit) => { if (a == null || b == null || b === 0) return null; const p = Math.round(((a - b) / b) * 100); return p; };
 function ExTable({ list, title, sub }) {
   const th = { fontWeight: 500, color: QS.dim, textAlign: "left", fontSize: 12, padding: "0 6px 6px" }, td = { padding: "9px 6px", borderTop: `1px solid ${QS.ln}`, fontSize: 13.5 };
   const per = {}; list.forEach((e) => { const k = e.activity; (per[k] = per[k] || []).push(e); });
-  const rows = Object.keys(per).map((k) => { const es = per[k], ag = pdAgg(es), top = Math.max(0, ...es.map(pdTop)); return { k, sets: ag.sets, reps: es.map((e) => String((e.setList && e.setList[0] && e.setList[0].reps) || e.reps || "–")).join(", "), top, rpe: ag.rpe, pain: ag.pain }; });
+  const rows = Object.keys(per).map((k) => { const es = per[k], ag = pdAgg(es), hold = qsIsHold(k), top = Math.max(0, ...es.map(hold ? pdBest : pdTop)); return { k, hold, sets: ag.sets, top, rpe: ag.rpe, pain: ag.pain }; });
   return (
     <div style={{ background: "#fff", borderRadius: 24, padding: "14px 18px", boxShadow: `0 1px 0 ${QS.ln}`, marginTop: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}><b style={{ fontSize: 16 }}>{title}</b><span style={{ fontSize: 12.5, color: QS.dim }}>{sub}</span></div>
       {!rows.length ? <div style={{ fontSize: 13, color: QS.dim, padding: "10px 0" }}>No exercises logged.</div> : (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={th}>Exercise</th><th style={{ ...th, textAlign: "right" }}>Sets</th><th style={{ ...th, textAlign: "right" }}>Top load</th><th style={{ ...th, textAlign: "right" }}>RPE</th><th style={{ ...th, textAlign: "right" }}>Pain</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.k}><td style={{ ...td, fontWeight: 600 }}>{r.k}</td><td style={{ ...td, textAlign: "right" }}>{r.sets}</td><td style={{ ...td, textAlign: "right" }}>{r.top ? r.top + " kg" : "BW"}</td><td style={{ ...td, textAlign: "right" }}>{r.rpe ? r.rpe.toFixed(1) : "–"}</td><td style={{ ...td, textAlign: "right", color: r.pain > 3 ? "#C0392B" : QS.ink }}>{r.pain == null ? "–" : r.pain.toFixed(1)}</td></tr>)}</tbody></table>)}
+        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={th}>Exercise</th><th style={{ ...th, textAlign: "right" }}>Sets</th><th style={{ ...th, textAlign: "right" }}>Top load / hold</th><th style={{ ...th, textAlign: "right" }}>RPE</th><th style={{ ...th, textAlign: "right" }}>Pain</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.k}><td style={{ ...td, fontWeight: 600 }}>{r.k}</td><td style={{ ...td, textAlign: "right" }}>{r.sets}</td><td style={{ ...td, textAlign: "right" }}>{r.top ? r.top + (r.hold ? "″" : " kg") : "BW"}</td><td style={{ ...td, textAlign: "right" }}>{r.rpe ? r.rpe.toFixed(1) : "–"}</td><td style={{ ...td, textAlign: "right", color: r.pain > 3 ? "#C0392B" : QS.ink }}>{r.pain == null ? "–" : r.pain.toFixed(1)}</td></tr>)}</tbody></table>)}
     </div>
   );
 }
@@ -3441,17 +3452,18 @@ function ExFigure({ entries, from, to, title }) {
   const [show, setShow] = useState({ load: true, vol: false, rpe: true, pain: true });
   const [selD, setSelD] = useState("");
   const cur = names.includes(ex) ? ex : names[0] || "";
+  const hold = qsIsHold(cur), U1 = hold ? "s" : "kg";
   const card = { background: "#fff", borderRadius: 24, padding: "16px 20px", boxShadow: `0 1px 0 ${QS.ln}`, marginTop: 12 };
   if (!names.length) return null;
   const g = {}; inR.filter((e) => e.activity === cur).forEach((e) => { (g[e.date] = g[e.date] || []).push(e); });
-  const S = Object.keys(g).sort().map((d) => { const l = g[d], a = pdAgg(l), e0 = l[0], sl = e0.setList || []; return { d, l, load: Math.max(0, ...l.map(pdTop)), vol: a.vol, sets: a.sets, reps: String((sl[0] && sl[0].reps) || e0.reps || "–"), rpe: a.rpe, pain: a.pain }; });
+  const S = Object.keys(g).sort().map((d) => { const l = g[d], a = pdAgg(l), e0 = l[0], sl = e0.setList || []; return { d, l, load: Math.max(0, ...l.map(hold ? pdBest : pdTop)), vol: hold ? a.secs : a.vol, sets: a.sets, reps: hold ? String((sl[0] && sl[0].dur) || "–") + "″" : String((sl[0] && sl[0].reps) || e0.reps || "–"), rpe: a.rpe, pain: a.pain }; });
   const t0 = pdParse(from).getTime(), t1 = pdParse(to).getTime(), W = 1100, H = 300, pl = 56, pr = 56, pt = 22, pb = 46;
   const X = (d) => pl + ((pdParse(d).getTime() - t0) / Math.max(1, t1 - t0)) * (W - pl - pr);
   const mxL = Math.max(1, ...S.map((s) => s.load)) * 1.15, mxV = Math.max(1, ...S.map((s) => s.vol));
   const YL = (v) => pt + (H - pt - pb) * (1 - v / mxL), YR = (v) => pt + (H - pt - pb) * (1 - v / 10), YV = (v) => pt + (H - pt - pb) * (1 - (v / mxV) * 0.55);
   const hasLoad = S.some((s) => s.load > 0), bwOnly = !hasLoad;
   const line = (key, Y, col, w, dash) => { const p = S.filter((s) => s[key] != null && (key !== "load" || s.load > 0)).map((s) => [X(s.d), Y(s[key])]); return <g>{p.length > 1 && <polyline fill="none" stroke={col} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" strokeLinejoin="round" points={p.map((q) => q.join(",")).join(" ")} />}{p.map((q, i) => <circle key={i} cx={q[0]} cy={q[1]} r={S.length > 16 ? 3 : 5.5} fill={S.length > 16 ? col : "#fff"} stroke={col} strokeWidth={S.length > 16 ? 1 : 3} />)}</g>; };
-  const chip = (k, label, col) => <button key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} style={{ border: `1.5px solid ${show[k] ? col : QS.ln}`, background: show[k] ? "#fff" : QS.bg, color: show[k] ? QS.ink : QS.dim, borderRadius: 999, padding: "8px 14px", fontSize: 13.5, fontWeight: 600, cursor: "pointer", ...QS_TAP }}><i style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: show[k] ? col : QS.ln, marginRight: 7 }} />{label}</button>;
+  const chip = (k, label, col) => <button key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} style={{ border: `1.5px solid ${show[k] ? col : QS.ln}`, background: show[k] ? "#fff" : QS.bg, color: show[k] ? QS.ink : QS.dim, borderRadius: 999, padding: "12px 16px", minHeight: 44, fontSize: 14, fontWeight: 600, cursor: "pointer", ...QS_TAP }}><i style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: show[k] ? col : QS.ln, marginRight: 7 }} />{label}</button>;
   const sel = S.find((s) => s.d === selD);
   const ticks = [from, pdAdd(from, Math.round((t1 - t0) / 86400000 / 2)), to];
   const th = { fontWeight: 500, color: QS.dim, textAlign: "right", fontSize: 12, padding: "6px 8px" }, td = { padding: "8px 8px", textAlign: "right", fontSize: 13.5, borderTop: `1px solid ${QS.ln}` };
@@ -3459,14 +3471,14 @@ function ExFigure({ entries, from, to, title }) {
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}><b style={{ fontSize: 16 }}>Exercise figure</b><span style={{ fontSize: 12.5, color: QS.dim }}>{title} · tap a session for its details</span></div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" }}>
-        {names.slice(0, 14).map((n) => <button key={n} type="button" onClick={() => { setEx(n); setSelD(""); }} style={{ border: `1px solid ${cur === n ? QS.ink : QS.ln}`, background: cur === n ? QS.ink : "#fff", color: cur === n ? "#fff" : QS.ink, borderRadius: 999, padding: "9px 15px", fontSize: 13.5, cursor: "pointer", ...QS_TAP }}>{n.length > 30 ? n.slice(0, 29) + "…" : n}</button>)}
+        {names.slice(0, 14).map((n) => <button key={n} type="button" onClick={() => { setEx(n); setSelD(""); }} style={{ border: `1px solid ${cur === n ? QS.ink : QS.ln}`, background: cur === n ? QS.ink : "#fff", color: cur === n ? "#fff" : QS.ink, borderRadius: 999, padding: "12px 16px", minHeight: 44, fontSize: 14, cursor: "pointer", ...QS_TAP }}>{n.length > 30 ? n.slice(0, 29) + "…" : n}</button>)}
       </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>{chip("load", "Load (kg)", QS.or)}{chip("vol", "Volume (kg)", "#B9B3A8")}{chip("rpe", "Effort (RPE)", QS.ink)}{chip("pain", "Pain", "#C0392B")}</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>{chip("load", hold ? "Best hold (s)" : "Load (kg)", QS.or)}{chip("vol", hold ? "Total time (s)" : "Volume (kg)", "#B9B3A8")}{chip("rpe", "Effort (RPE)", QS.ink)}{chip("pain", "Pain", "#C0392B")}</div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${cur} over time`}>
         {[0, 0.25, 0.5, 0.75, 1].map((t) => <line key={t} x1={pl} x2={W - pr} y1={pt + (H - pt - pb) * t} y2={pt + (H - pt - pb) * t} stroke="#EDEAE4" />)}
         {!bwOnly && show.load && [0, 0.5, 1].map((t) => <text key={t} x={pl - 8} y={pt + (H - pt - pb) * (1 - t) + 4} textAnchor="end" fontSize="11.5" fill={QS.or} fontWeight="700">{Math.round(mxL * t)}</text>)}
         {(show.rpe || show.pain) && [0, 5, 10].map((v) => <text key={v} x={W - pr + 8} y={YR(v) + 4} fontSize="11.5" fill={QS.dim} fontWeight="700">{v}</text>)}
-        <text x={pl - 8} y={12} textAnchor="end" fontSize="11" fill={QS.dim}>{!bwOnly && show.load ? "kg" : ""}</text><text x={W - pr + 8} y={12} fontSize="11" fill={QS.dim}>{show.rpe || show.pain ? "0–10" : ""}</text>
+        <text x={pl - 8} y={12} textAnchor="end" fontSize="11" fill={QS.dim}>{!bwOnly && show.load ? U1 : ""}</text><text x={W - pr + 8} y={12} fontSize="11" fill={QS.dim}>{show.rpe || show.pain ? "0–10" : ""}</text>
         {show.vol && S.map((s) => <rect key={s.d} x={X(s.d) - 14} y={YV(s.vol)} width="28" height={H - pb - YV(s.vol)} rx="8" fill="#ECE9E3" />)}
         {selD && <line x1={X(selD)} x2={X(selD)} y1={pt} y2={H - pb} stroke={QS.ink} strokeWidth="1.5" strokeDasharray="4 4" />}
         {show.pain && line("pain", YR, "#C0392B", 2.5, "")}
@@ -3476,15 +3488,15 @@ function ExFigure({ entries, from, to, title }) {
         {ticks.map((d, i) => <text key={i} x={X(d)} y={H - 6} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"} fontSize="12" fill={QS.dim}>{pdShort(d)}</text>)}
         {S.map((s) => { const w = Math.max(26, (W - pl - pr) / Math.max(S.length, 1)); return <rect key={"h" + s.d} role="button" aria-label={`Session ${s.d}`} x={X(s.d) - w / 2} y={pt} width={w} height={H - pt - pb} fill="transparent" style={{ cursor: "pointer" }} onClick={() => setSelD(selD === s.d ? "" : s.d)} />; })}
       </svg>
-      <div style={{ fontSize: 12, color: QS.dim, marginTop: 2 }}>{bwOnly ? "Bodyweight exercise: no kg to plot. " : ""}Numbers under the chart are sets × reps for each session.</div>
+      <div style={{ fontSize: 12, color: QS.dim, marginTop: 2 }}>{bwOnly ? "Bodyweight exercise: no kg to plot. " : ""}{hold ? "Numbers under the chart are sets × hold time for each session." : "Numbers under the chart are sets × reps for each session."}</div>
       {sel && <div style={{ background: QS.bg, borderRadius: 18, padding: "10px 14px", marginTop: 10 }}>
         <b style={{ fontSize: 14.5 }}>{cur} · {pdShort(sel.d)}</b><span style={{ fontSize: 13, color: QS.dim }}> · effort {sel.rpe ? sel.rpe.toFixed(1) : "–"} · pain {sel.pain == null ? "–" : sel.pain.toFixed(1)}</span>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{(sel.l[0].setList && sel.l[0].setList.length ? sel.l[0].setList : [{ reps: sel.l[0].reps, load: sel.l[0].resistance }]).map((x, i) => <span key={i} style={{ background: "#fff", borderRadius: 12, padding: "6px 12px", fontSize: 13.5 }}><b>Set {i + 1}</b> · {x.load ? x.load + " kg" : "BW"} × {x.reps || "–"}</span>)}</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{(sel.l[0].setList && sel.l[0].setList.length ? sel.l[0].setList : [{ reps: sel.l[0].reps, load: sel.l[0].resistance }]).map((x, i) => <span key={i} style={{ background: "#fff", borderRadius: 12, padding: "6px 12px", fontSize: 13.5 }}><b>Set {i + 1}</b> · {hold ? `${x.dur || "–"}″${x.load ? " · +" + x.load + " kg" : ""}` : <>{x.load ? x.load + " kg" : "BW"} × {x.reps || "–"}</>}</span>)}</div>
         {sel.l[0].notes && <div style={{ fontSize: 13, color: QS.dim, marginTop: 8 }}>Note: {sel.l[0].notes}</div>}
       </div>}
       <div style={{ maxHeight: 230, overflowY: "auto", marginTop: 10 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={{ ...th, textAlign: "left" }}>Date</th><th style={th}>Sets × reps</th><th style={th}>Load</th><th style={th}>Volume</th><th style={th}>Effort</th><th style={th}>Pain</th></tr></thead>
-          <tbody>{[...S].reverse().map((s) => <tr key={s.d} onClick={() => setSelD(selD === s.d ? "" : s.d)} style={{ cursor: "pointer", background: selD === s.d ? QS.or2 : "transparent" }}><td style={{ ...td, textAlign: "left", fontWeight: 600 }}>{pdShort(s.d)}</td><td style={td}>{s.sets} × {s.reps}</td><td style={td}>{s.load ? s.load + " kg" : "BW"}</td><td style={td}>{pdN(s.vol)}</td><td style={td}>{s.rpe ? s.rpe.toFixed(1) : "–"}</td><td style={{ ...td, color: s.pain > 3 ? "#C0392B" : QS.ink }}>{s.pain == null ? "–" : s.pain.toFixed(1)}</td></tr>)}</tbody></table>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={{ ...th, textAlign: "left" }}>Date</th><th style={th}>{hold ? "Sets × time" : "Sets × reps"}</th><th style={th}>{hold ? "Best hold" : "Load"}</th><th style={th}>{hold ? "Total time" : "Volume"}</th><th style={th}>Effort</th><th style={th}>Pain</th></tr></thead>
+          <tbody>{[...S].reverse().map((s) => <tr key={s.d} onClick={() => setSelD(selD === s.d ? "" : s.d)} style={{ cursor: "pointer", background: selD === s.d ? QS.or2 : "transparent" }}><td style={{ ...td, textAlign: "left", fontWeight: 600 }}>{pdShort(s.d)}</td><td style={td}>{s.sets} × {s.reps}</td><td style={td}>{s.load ? s.load + (hold ? "″" : " kg") : "BW"}</td><td style={td}>{pdN(s.vol)}{hold ? "″" : ""}</td><td style={td}>{s.rpe ? s.rpe.toFixed(1) : "–"}</td><td style={{ ...td, color: s.pain > 3 ? "#C0392B" : QS.ink }}>{s.pain == null ? "–" : s.pain.toFixed(1)}</td></tr>)}</tbody></table>
       </div>
     </div>
   );
@@ -3499,7 +3511,7 @@ function ProgressDash({ entries, endDate }) {
   const all = (entries || []).filter((e) => e.activity && e.tissue !== "cardio");
   const today = endDate || pdFmt(new Date());
   const card = { background: "#fff", borderRadius: 24, padding: "16px 20px", boxShadow: `0 1px 0 ${QS.ln}`, marginTop: 12 };
-  const seg = (on) => ({ border: "none", cursor: "pointer", borderRadius: 999, padding: "9px 16px", fontSize: 14, fontWeight: 600, background: on ? QS.ink : "transparent", color: on ? "#fff" : QS.dim, ...QS_TAP });
+  const seg = (on) => ({ border: "none", cursor: "pointer", borderRadius: 999, padding: "12px 18px", minHeight: 44, fontSize: 14, fontWeight: 600, background: on ? QS.ink : "transparent", color: on ? "#fff" : QS.dim, ...QS_TAP });
   const head = (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
       <div style={{ display: "inline-flex", background: "#fff", borderRadius: 999, padding: 3, boxShadow: `0 1px 0 ${QS.ln}` }}>
@@ -3562,17 +3574,17 @@ function ProgressDash({ entries, endDate }) {
   const inR = all.filter((e) => e.date >= from && e.date <= to), inP = all.filter((e) => e.date >= pFrom && e.date <= pTo);
   const A = pdAgg(inR), B = pdAgg(inP);
   const dl = (a, b) => pdDelta(a, b);
-  const Chip = ({ v, inv }) => v == null ? <span style={{ fontSize: 12, color: QS.dim }}>no previous period</span> : <span style={{ display: "inline-block", marginTop: 5, borderRadius: 999, padding: "2px 9px", fontSize: 12, fontWeight: 700, background: (inv ? v <= 0 : v >= 0) ? QS.or2 : "#ECE9E3", color: (inv ? v <= 0 : v >= 0) ? QS.or : QS.ink }}>{v >= 0 ? "▲" : "▼"} {Math.abs(v)}% vs previous {months === 1 ? "month" : months + " months"}</span>;
-  const kp = (l, v, ch, hot) => <div style={{ background: hot ? QS.ink : "#fff", color: hot ? "#fff" : QS.ink, borderRadius: 22, padding: "14px 16px", boxShadow: hot ? "none" : `0 1px 0 ${QS.ln}` }}><div style={{ fontSize: 12.5, opacity: 0.65 }}>{l}</div><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 30, letterSpacing: "-0.03em", color: hot ? QS.or : QS.ink, lineHeight: 1.1 }}>{v}</div>{ch}</div>;
+  const Chip = ({ v, inv }) => v == null ? <span style={{ fontSize: 12, color: QS.dim }}>no previous period</span> : <span style={{ display: "inline-block", marginTop: 5, borderRadius: 999, padding: "2px 9px", fontSize: 12, fontWeight: 700, background: (inv ? v <= 0 : v >= 0) ? QS.or2 : "#ECE9E3", color: (inv ? v <= 0 : v >= 0) ? QS.or : QS.ink }}>{v >= 0 ? "▲" : "▼"} {Math.abs(v)}% vs prev. period</span>;
+  const kp = (l, v, ch, hot) => <div style={{ background: hot ? QS.ink : "#fff", color: hot ? "#fff" : QS.ink, borderRadius: 22, padding: "14px 16px", boxShadow: hot ? "none" : `0 1px 0 ${QS.ln}` }}><div style={{ fontSize: 12.5, opacity: 0.65 }}>{l}</div><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: "-0.03em", color: hot ? QS.or : QS.ink, lineHeight: 1.1, whiteSpace: "nowrap" }}>{v}</div>{ch}</div>;
   const wk = []; for (let m = pdMon(from); m <= to; m = pdAdd(m, 7)) wk.push({ m, l: all.filter((e) => e.date >= m && e.date <= pdAdd(m, 6) && e.date >= from && e.date <= to) });
   const wa = wk.map((w) => ({ ...w, a: pdAgg(w.l) })), mxv = Math.max(1, ...wa.map((w) => w.a.vol)) * 1.15, W = 1100, H = 230, n = wa.length, step = (W - 60) / Math.max(n, 1), bw = Math.min(70, step * 0.62);
   const Yv = (v) => 20 + (H - 60) * (1 - v / mxv), yr = (v) => 20 + (H - 60) * (1 - v / 10);
   const rp = wa.map((w, i) => (w.a.rpe ? [50 + i * step + step / 2, yr(w.a.rpe)] : null)).filter(Boolean);
   const exMap = {}; inR.forEach((e) => { (exMap[e.activity] = exMap[e.activity] || []).push(e); });
   const exs = Object.keys(exMap).map((k) => {
-    const days = {}; exMap[k].forEach((e) => { days[e.date] = Math.max(days[e.date] || 0, pdTop(e)); });
+    const hold = qsIsHold(k), days = {}; exMap[k].forEach((e) => { days[e.date] = Math.max(days[e.date] || 0, hold ? pdBest(e) : pdTop(e)); });
     const ds = Object.keys(days).sort(), loads = ds.map((d) => days[d]), ag = pdAgg(exMap[k]);
-    return { k, n: ds.length, loads, first: loads[0], last: loads[loads.length - 1], pct: loads[0] > 0 ? Math.round(((loads[loads.length - 1] - loads[0]) / loads[0]) * 100) : null, rpe: ag.rpe, es: exMap[k] };
+    return { k, hold, n: ds.length, loads, first: loads[0], last: loads[loads.length - 1], pct: loads[0] > 0 ? Math.round(((loads[loads.length - 1] - loads[0]) / loads[0]) * 100) : null, rpe: ag.rpe, es: exMap[k] };
   }).sort((a, b) => b.n - a.n);
   const spark = (v) => { if (v.length < 2) return null; const mn = Math.min(...v), mxx = Math.max(...v), r = mxx - mn || 1; const pts = v.map((x, i) => `${4 + (i * 112) / (v.length - 1)},${28 - ((x - mn) / r) * 22}`); return <svg viewBox="0 0 120 34" width="120" height="34"><polyline points={pts.join(" ")} fill="none" stroke={QS.or} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx={pts[pts.length - 1].split(",")[0]} cy={pts[pts.length - 1].split(",")[1]} r="4.5" fill={QS.ink} /></svg>; };
   const improved = exs.filter((x) => x.pct > 0).length;
@@ -3611,13 +3623,13 @@ function ProgressDash({ entries, endDate }) {
           <div key={x.k} style={{ borderTop: `1px solid ${QS.ln}` }}>
             <div role="button" tabIndex={0} onClick={() => setSelEx(open ? "" : x.k)} style={{ display: "grid", gridTemplateColumns: "1fr 140px 120px 84px", gap: 10, alignItems: "center", padding: "10px 0", cursor: "pointer", ...QS_TAP }}>
               <div><b style={{ fontSize: 14.5 }}>{x.k}</b><div style={{ fontSize: 12, color: QS.dim }}>{x.n} {x.n === 1 ? "session" : "sessions"}{x.rpe ? ` · RPE ${x.rpe.toFixed(1)}` : ""}</div></div>
-              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>{x.first ? (x.n > 1 ? `${x.first} → ${x.last}` : x.last) : "BW"}{x.first ? <span style={{ fontSize: 12, color: QS.dim, fontWeight: 500 }}> kg</span> : null}</div>
+              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>{x.first ? (x.n > 1 ? `${x.first} → ${x.last}` : x.last) : "BW"}{x.first ? <span style={{ fontSize: 12, color: QS.dim, fontWeight: 500 }}>{x.hold ? " s" : " kg"}</span> : null}</div>
               <div>{spark(x.loads)}</div>
               <div style={{ textAlign: "center", borderRadius: 999, padding: "4px 0", fontSize: 12.5, fontWeight: 700, background: x.pct > 0 ? QS.or : "#ECE9E3", color: x.pct > 0 ? "#fff" : QS.ink }}>{x.pct == null || x.n < 2 ? "–" : x.pct > 0 ? `▲ ${x.pct}%` : x.pct < 0 ? `▼ ${Math.abs(x.pct)}%` : "= 0%"}</div>
             </div>
             {open && <div style={{ background: QS.bg, borderRadius: 16, padding: "6px 12px 10px", marginBottom: 10 }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Date", "Sets × reps", "Load", "RPE", "Pain"].map((h, i) => <th key={h} style={{ fontWeight: 500, color: QS.dim, textAlign: i ? "right" : "left", fontSize: 12, padding: "6px 4px" }}>{h}</th>)}</tr></thead>
-                <tbody>{[...x.es].sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => <tr key={e.id} style={{ borderTop: `1px solid ${QS.ln}` }}><td style={{ padding: "7px 4px" }}>{pdShort(e.date)}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{pdSets(e)} × {(e.setList && e.setList[0] && e.setList[0].reps) || e.reps || "–"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{pdTop(e) ? pdTop(e) + " kg" : "BW"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{e.intensity ?? "–"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{e.painDuring ?? "–"}</td></tr>)}</tbody></table></div>}
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Date", x.hold ? "Sets × time" : "Sets × reps", x.hold ? "Best hold" : "Load", "RPE", "Pain"].map((h, i) => <th key={h} style={{ fontWeight: 500, color: QS.dim, textAlign: i ? "right" : "left", fontSize: 12, padding: "6px 4px" }}>{h}</th>)}</tr></thead>
+                <tbody>{[...x.es].sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => <tr key={e.id} style={{ borderTop: `1px solid ${QS.ln}` }}><td style={{ padding: "7px 4px" }}>{pdShort(e.date)}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{pdSets(e)} × {x.hold ? ((e.setList && e.setList[0] && e.setList[0].dur) || "–") + "″" : (e.setList && e.setList[0] && e.setList[0].reps) || e.reps || "–"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{x.hold ? (pdBest(e) ? pdBest(e) + "″" : "–") : pdTop(e) ? pdTop(e) + " kg" : "BW"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{e.intensity ?? "–"}</td><td style={{ padding: "7px 4px", textAlign: "right" }}>{e.painDuring ?? "–"}</td></tr>)}</tbody></table></div>}
           </div>); })}
         {exs.length > 0 && <div style={{ marginTop: 12, background: QS.ink, color: "#fff", borderRadius: 18, padding: "12px 16px", fontSize: 13.5 }}><b style={{ color: QS.or }}>Summary</b> Load went up in {improved} of {exs.length} exercises over {months === 1 ? "1 month" : months + " months"}{A.pain != null && B.pain != null ? `. Average pain during exercise: ${B.pain.toFixed(1)} → ${A.pain.toFixed(1)}` : ""}.</div>}
       </div>
@@ -4409,6 +4421,7 @@ function TissueLoadLog() {
   const [showLibrary, setShowLibrary] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
   const [loadTab, setLoadTab] = useState("log");
+  const [calOpen, setCalOpen] = useState(() => (typeof window === "undefined" ? true : window.innerWidth >= 900));
   const [libQ, setLibQ] = useState("");
   const [exDraft, setExDraft] = useState({ name: "", category: EXERCISE_CATEGORIES[0], defaultLoadType: "", notes: "" });
 
@@ -4633,12 +4646,13 @@ function TissueLoadLog() {
     const made = list.map((r, i) => {
       const name = r.name.trim();
       const ex = exercisesHere.find((e) => e.name === name);
+      const hold = qsIsHold(name);
       const sets = r.detail && r.sd ? r.sd.length : (parseInt(r.sets) || 0);
       const hasRep = r.detail && r.sd ? true : (parseFloat(r.reps) > 0 || parseFloat(r.dur) > 0);
-      const rowsB = r.detail && r.sd ? r.sd.map((x) => ({ B: { reps: String(x.reps || ""), dur: r.dur || "", load: String(x.kg || "") } })) : sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni
-        ? { L: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" }, R: { reps: String(r.reps2 || r.reps || ""), dur: r.dur || "", load: r.load2 || r.load || "" } }
-        : { B: { reps: String(r.reps || ""), dur: r.dur || "", load: r.load || "" } })) : [];
-      let f = { ...emptyForm, activity: name, loadType: r.lt || (ex && ex.defaultLoadType ? ex.defaultLoadType : (allLoadTypes.find((x) => /Ομόκεντρη|Μεικτή/.test(x)) || allLoadTypes[0])), tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B") };
+      const rowsB = r.detail && r.sd ? r.sd.map((x) => ({ B: { reps: hold ? "1" : String(x.reps || ""), dur: hold ? String(x.dur || "") : r.dur || "", load: String(x.kg || "") } })) : sets > 0 && hasRep ? Array.from({ length: sets }, () => (r.uni
+        ? { L: { reps: hold ? "1" : String(r.reps || ""), dur: r.dur || "", load: r.load || "" }, R: { reps: hold ? "1" : String(r.reps2 || r.reps || ""), dur: (hold && r.dur2) || r.dur || "", load: r.load2 || r.load || "" } }
+        : { B: { reps: hold ? "1" : String(r.reps || ""), dur: r.dur || "", load: r.load || "" } })) : [];
+      let f = { ...emptyForm, activity: name, loadType: r.lt || (ex && ex.defaultLoadType ? ex.defaultLoadType : (allLoadTypes.find((x) => /Ομόκεντρη|Μεικτή/.test(x)) || allLoadTypes[0])), tempo: r.tempo || "", notes: r.note || "", painDuring: Number(r.pd) || 0, pain24h: Number(r.p24) || 0, ...syncRows(rowsB, r.uni ? "U" : "B"), ...(hold ? { hold: true } : {}) };
       if (!rowsB.length) { f.sets = r.sets; f.reps = r.reps; f.resistance = r.load; }
       if (r.rpe === "") delete f.intensity; else f.intensity = Number(r.rpe);
       return { id: `${now}${i}`, date: sessionDate, tissue: tissueId, tissues: tissuesSel.length ? tissuesSel : [tissueId], dx: dxSel || undefined, recordedBy: mode === "clinician" ? "Θεραπευτής" : "Ασθενής", v2: true, week: patient ? weekNumber(patient.startDate, sessionDate) : null, ...f, extra: [], calc: calcOf(tissueId, f), tp: {} };
@@ -5226,7 +5240,7 @@ function TissueLoadLog() {
                 const counts = {}; datesWithRecords.forEach(([d, n]) => { counts[d] = n; }); (store.get(`trl_clin_${activePatient}`, []) || []).forEach((x) => { counts[x.date] = (counts[x.date] || 0) + 1; });
                 const painOf = {}; (store.get(`trl_clin_${activePatient}`, []) || []).forEach((x) => { if (x.pain !== null && x.pain !== undefined && x.pain !== "") painOf[x.date] = Math.max(painOf[x.date] || 0, Number(x.pain)); });
                 Object.entries(assessments || {}).forEach(([d, a]) => { if (a && a.severityNow !== undefined && a.severityNow !== "" && painOf[d] === undefined) painOf[d] = Number(a.severityNow); });
-                return <div style={{ marginTop: 12 }}><div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: T.paperDim, marginBottom: 6 }}>Ημερολόγιο ({datesWithRecords.length})</div><VisitCalendar date={sessionDate} setDate={(d) => { setSessionDate(d); setDayOnly(true); if (view !== "assessment") setView("day"); }} counts={counts} painOf={painOf} /></div>;
+                return <div style={{ marginTop: 12 }}><button type="button" onClick={() => setCalOpen(!calOpen)} style={{ width: "100%", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: "none", cursor: "pointer", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: T.paperDim, marginBottom: 6, padding: 0 }}><span>Ημερολόγιο ({datesWithRecords.length})</span><span style={{ fontSize: 14 }}>{calOpen ? "▲" : "▼"}</span></button>{calOpen && <VisitCalendar date={sessionDate} setDate={(d) => { setSessionDate(d); setDayOnly(true); if (view !== "assessment") setView("day"); }} counts={counts} painOf={painOf} />}</div>;
               })()}
             </div>
         )}
@@ -5295,13 +5309,14 @@ function TissueLoadLog() {
             {view === "loadmgmt" && !isPatientMode && loadMgmtView}
             {view === "rx" && !isPatientMode && <RxModule patientId={activePatient} patient={patient} exercises={exercises} sessionDate={sessionDate} />}
 
-            {view === "load" && groupOpen && !isPatientMode && <GroupSession patients={patients} exercises={exercises} sessionDate={sessionDate} activeId={activePatient} onSaveAll={saveGroup} onClose={() => setGroupOpen(false)} />}
+            {view === "load" && groupOpen && !isPatientMode && <div style={{ zoom: 1 }}><GroupSession patients={patients} exercises={exercises} sessionDate={sessionDate} activeId={activePatient} onSaveAll={saveGroup} onClose={() => setGroupOpen(false)} /></div>}
             {view === "load" && !groupOpen && (
               <>
+                <div className="ll-zoomfix" style={{ zoom: 1 }}>
                 <div style={{ display: "inline-flex", background: "#fff", borderRadius: 999, padding: 3, boxShadow: "0 1px 0 #E7E4DE", marginBottom: 12 }}>
-                  {[["log", "Log"], ["progress", "Progress"]].map(([k, l]) => <button key={k} type="button" onClick={() => setLoadTab(k)} style={{ border: "none", cursor: "pointer", borderRadius: 999, padding: "10px 22px", fontSize: 14.5, fontWeight: 700, background: loadTab === k ? "#16130F" : "transparent", color: loadTab === k ? "#fff" : "#7A756C" }}>{l}</button>)}
+                  {[["log", "Log"], ["progress", "Progress"]].map(([k, l]) => <button key={k} type="button" onClick={() => setLoadTab(k)} style={{ border: "none", cursor: "pointer", borderRadius: 999, padding: "13px 26px", minHeight: 46, fontSize: 15, fontWeight: 700, background: loadTab === k ? "#16130F" : "transparent", color: loadTab === k ? "#fff" : "#7A756C" }}>{l}</button>)}
                 </div>
-                {loadTab === "progress" && <ProgressDash entries={entries} endDate={sessionDate} />}
+                {loadTab === "progress" && <ProgressDash entries={entries} endDate={new Date().toLocaleDateString("sv-SE")} />}
                 {loadTab === "log" && (
               <>
                 <div className="ll-dxrow" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginBottom: 6 }}>
@@ -5546,9 +5561,9 @@ function TissueLoadLog() {
                 </div>
                 </div>
                 <div className="ll-load-hist">
-                {isCardio ? <ProgressTable entries={tissueAll} selected={histOn} onSelect={setHistEx} cardio={isCardio} tissueLabel={tissue.label} /> : <ProgressPanel entries={tissueAll} selected={histOn} onSelect={setHistEx} tissueLabel={tissue.label} />}
+                {isCardio ? <ProgressTable entries={tissueAll} selected={histOn} onSelect={setHistEx} cardio={isCardio} tissueLabel={tissue.label} /> : null}
 
-                {chartData.length > 1 && (
+                {isCardio && chartData.length > 1 && (
                   <div style={{ background: T.panel, border: `1px solid ${T.panelLine}`, borderRadius: 14, padding: "18px 10px 8px", marginBottom: 22 }}>
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10, paddingLeft: 8, display: "flex", alignItems: "center", gap: 6 }}>
                       <Icon name="activity" size={15} style={{ color: T.gold }} /> Τάση RPE / πόνου
@@ -5602,6 +5617,7 @@ function TissueLoadLog() {
                 </div>
               </>
                 )}
+                </div>
               </>
             )}
 
